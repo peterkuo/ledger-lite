@@ -73,3 +73,11 @@
 - Beta 期產品內文為繁中＋英文雙語，其餘 16 語系產品文案待轉正前一次補齊。
 - 待 GH 發布員單線建倉、推送 `main`、啟用 Pages、確認線上 `v001` 與 `offline.html` 後投遞 `directory-queue`。
 - 轉正（移除 `Beta` 標記）前須補齊 16 語系產品文案並通過 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T12:30:46.154Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ledger-lite（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ledger-lite/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ledger-lite --sync --queue` 投遞至 `webApps` 待合批收錄。
