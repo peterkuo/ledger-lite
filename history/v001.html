@@ -1,0 +1,4147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Ledger Lite — a minimalist offline expense tracker with 3-second entry, custom categories, monthly trends, and local JSON/CSV backup.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ledger Lite">
+  <meta property="og:description" content="Minimalist local expense tracker. No ads, no login, zero uploads — 3-second entry, custom categories, trends, and JSON/CSV backup.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ledger Lite">
+  <title>Ledger Lite</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #f0eee4;
+  --ink: #2c382f;
+  --ink-soft: #5c665d;
+  --accent: #345747;
+  --accent-hover: #294538;
+  --expense: #9c4237;
+  --expense-soft: #f6e8e6;
+  --income: #2c664a;
+  --income-soft: #e5efe9;
+  --line: #dfdfd4;
+  --line-strong: #c8c7b8;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.48 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(18px, 3svh, 36px); }
+}
+
+@media (max-height: 520px) {
+  :root { --top-gap: 14px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right, 0px))
+           max(24px, env(safe-area-inset-bottom, 0px))
+           max(14px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.error-banner {
+  max-width: 72rem;
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--expense-soft);
+  border: 1px solid #d9b2ad;
+  color: var(--expense);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+
+.error-banner[hidden] { display: none; }
+
+.app-shell {
+  width: min(100%, 72rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.brand-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--surface);
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.app-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.version-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  user-select: text;
+  white-space: nowrap;
+}
+
+.byline {
+  color: #667067;
+  font-size: 0.8rem;
+}
+
+/* Buttons & Inputs base */
+button, select, input, a#offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, a#offline {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2.5px solid #246454;
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.icon-btn:hover { background: var(--surface-alt); }
+
+.icon-btn-sm {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.icon-btn-sm:hover { background: var(--surface-alt); }
+
+.primary-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fffef9;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.08s ease;
+}
+
+.primary-btn:hover { background: var(--accent-hover); }
+.primary-btn:active { transform: scale(0.99); }
+
+.btn-secondary {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.btn-secondary:hover { background: var(--surface-alt); }
+
+.btn-secondary-sm {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-secondary-sm:hover { background: var(--surface-alt); }
+
+.btn-ghost {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-ghost:hover { background: var(--surface-alt); color: var(--ink); }
+
+.btn-ghost-sm {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-ghost-sm:hover { background: var(--surface-alt); }
+
+.btn-danger-outline {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #d4aaa5;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--expense);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-danger-outline:hover { background: var(--expense-soft); }
+
+.link-btn {
+  min-height: 44px;
+  padding: 4px 8px;
+  margin: -10px -8px -10px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.link-btn:hover { background: var(--surface-alt); }
+
+/* Layout */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .workspace {
+    grid-template-columns: minmax(340px, 388px) minmax(0, 1fr);
+    gap: 18px;
+  }
+  .left-column {
+    position: sticky;
+    top: 18px;
+  }
+}
+
+.left-column,
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+/* Summary card */
+.summary-card {
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.month-label-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.month-label {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.month-label:hover { background: var(--surface-alt); }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.kpi-val {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.kpi-balance .kpi-val {
+  font-size: 1.18rem;
+  color: var(--ink);
+}
+
+.kpi-expense .kpi-val { color: var(--expense); }
+.kpi-income .kpi-val { color: var(--income); }
+
+/* Quick Entry Card */
+.entry-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
+.seg-sm {
+  max-width: 220px;
+}
+
+.seg-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 0.94rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(44, 56, 47, 0.08);
+}
+
+.type-toggle #typeExpense.active { color: var(--expense); }
+.type-toggle #typeIncome.active { color: var(--income); }
+
+.amount-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #fdfcf7;
+}
+
+.amount-row:focus-within {
+  border-color: var(--accent);
+}
+
+.currency-prefix {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+
+.amount-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  font-size: 1.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.amount-input:focus { outline: none; }
+.amount-input::placeholder { color: #a7ab9f; }
+
+.field-error {
+  margin: -4px 0 0;
+  color: var(--expense);
+  font-size: 0.85rem;
+}
+
+.field-error[hidden] { display: none; }
+
+.cat-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cat-chip {
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #faf9f2;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.cat-chip svg { flex-shrink: 0; }
+
+.cat-chip.active {
+  background: var(--surface);
+  border: 2px solid var(--cat-color, var(--accent));
+  font-weight: 650;
+  padding: 5px 3px;
+}
+
+.cat-chip:hover:not(.active) { background: var(--surface-alt); }
+
+.meta-row {
+  display: grid;
+  grid-template-columns: minmax(0, 140px) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.meta-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #fdfcf7;
+  font-size: 0.92rem;
+}
+
+/* Right column tabs */
+.tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tab-btn {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(44, 56, 47, 0.08);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.panel[hidden] { display: none; }
+
+.sample-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: #edeae0;
+  border: 1px solid var(--line-strong);
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.sample-banner[hidden] { display: none; }
+
+/* Filter Bar & Ledger List */
+.filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 150px);
+  gap: 8px;
+}
+
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-wrap svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.search-wrap input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px 8px 36px;
+  padding-inline-start: 36px;
+  padding-inline-end: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.94rem;
+}
+
+.compact-select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.9rem;
+  width: 100%;
+}
+
+.ledger-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.day-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #f8f7f1;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.day-header strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.day-sub {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.entry-row {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.entry-row:first-of-type { border-top: 0; }
+.entry-row:hover { background: #faf9f3; }
+
+.entry-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fffef9;
+  flex-shrink: 0;
+}
+
+.entry-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.entry-cat {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.entry-note {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.entry-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.98rem;
+  white-space: nowrap;
+}
+
+.entry-amount.expense { color: var(--expense); }
+.entry-amount.income { color: var(--income); }
+
+.empty-state {
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  font-size: 0.94rem;
+}
+
+/* Trends */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-income { background: var(--income); }
+.dot-expense { background: var(--expense); }
+.dot-net { background: var(--ink); }
+
+.trend-detail {
+  min-height: 1.5em;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-chart {
+  width: 100%;
+  overflow: hidden;
+}
+
+.trend-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.trend-bar-btn {
+  cursor: pointer;
+}
+
+.breakdown-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+@media (min-width: 600px) {
+  .breakdown-body {
+    grid-template-columns: 164px minmax(0, 1fr);
+  }
+}
+
+.donut-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.donut-wrap svg {
+  width: 156px;
+  height: 156px;
+  display: block;
+}
+
+.share-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.share-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.share-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.share-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.share-nums {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.share-nums small {
+  color: var(--ink-soft);
+  font-weight: 400;
+  margin-inline-start: 4px;
+}
+
+.share-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.share-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* Manage tab */
+.manage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.manage-cat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.manage-cat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #faf9f2;
+}
+
+.manage-cat-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.cat-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fffef9;
+  flex-shrink: 0;
+}
+
+.muted-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.small-note {
+  font-size: 0.84rem;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+.danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* Dialogs */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px 20px;
+  box-shadow: 0 18px 48px rgba(30, 38, 32, 0.22);
+}
+
+dialog::backdrop { background: rgba(38, 45, 41, 0.34); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dialog-desc {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.field-stack input,
+.field-stack select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #fdfcf7;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.dialog-actions .primary-btn {
+  flex: 1;
+}
+
+.dialog-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.icon-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.icon-choice-btn {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #faf9f2;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-choice-btn.active {
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.color-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.color-swatch {
+  width: 36px;
+  height: 36px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.color-swatch span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: block;
+}
+
+.color-swatch.active {
+  border-color: var(--ink);
+}
+
+/* Help dialog sections */
+.help-top-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.help-share-btn { width: 100%; }
+
+.prefs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  margin-bottom: 14px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.92rem;
+  font-weight: 550;
+}
+
+.pref-row select {
+  min-height: 44px;
+  min-width: max(7.4rem, 112px);
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.help-section {
+  margin-bottom: 14px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.help-section h3 {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+}
+
+.help-section p {
+  margin: 0 0 8px;
+}
+
+.pwa-install-btn {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.pwa-install-btn[hidden] { display: none; }
+
+h3 { margin: 14px 0 4px; font-size: 0.96rem; }
+p { margin: 4px 0 8px; }
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 12px;
+  min-height: 46px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  text-align: center;
+  text-decoration: none;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+#offline:hover { background: #e5e4da; }
+
+/* Release history inside Help */
+#versions { margin-block: 14px; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; color: var(--accent); }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: var(--radius-sm); border: 0; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#pastVersions a:active { opacity: 0.72; }
+
+footer {
+  border-top: 1px solid var(--line-strong);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.9rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Top-layer Toast with optional interactive Undo button (R098/R099) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
+
+#toast:popover-open,
+#toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.toast-undo {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 254, 249, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: #fffef9;
+  font-weight: 650;
+  font-size: 0.86rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast-undo:hover { background: rgba(255, 254, 249, 0.16); }
+.toast-undo[hidden] { display: none; }
+
+@media (max-width: 420px) {
+  .card { padding: 12px; }
+  .amount-input { font-size: 1.65rem; }
+  .meta-row { grid-template-columns: minmax(0, 126px) minmax(0, 1fr); }
+  .kpi-val { font-size: 0.92rem; }
+  .kpi-balance .kpi-val { font-size: 1.06rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorMessage"></span>
+    <button id="errorReload" type="button" class="btn-ghost-sm">Reload</button>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="18" rx="2.5"></rect>
+            <line x1="8.5" y1="3" x2="8.5" y2="21"></line>
+            <line x1="12" y1="8.5" x2="16.5" y2="8.5"></line>
+            <line x1="12" y1="12.5" x2="16" y2="12.5"></line>
+            <line x1="12" y1="16.5" x2="15" y2="16.5"></line>
+          </svg>
+        </span>
+        <strong id="appTitle" class="app-title">Ledger Lite</strong>
+        <span class="version-group" dir="ltr">
+          <span id="version">v001 · Beta</span>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.2"></circle>
+          <path d="M9.6 9.3a2.6 2.6 0 0 1 4.9.9c0 1.8-2.5 2.2-2.5 3.8"></path>
+          <circle cx="12" cy="17.2" r="0.7" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </button>
+    </header>
+
+    <main class="workspace">
+      <section class="left-column" aria-label="Quick entry and summary">
+        <div class="card summary-card">
+          <div class="month-bar">
+            <button id="prevMonth" class="icon-btn-sm" type="button" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="month-label-wrap">
+              <button id="currentMonthBtn" class="month-label" type="button" aria-live="polite"></button>
+            </div>
+            <button id="nextMonth" class="icon-btn-sm" type="button" aria-label="Next month">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi kpi-balance">
+              <span class="kpi-label" id="lblBalance">Balance</span>
+              <output id="sumBalance" class="kpi-val" dir="ltr">0</output>
+            </div>
+            <div class="kpi kpi-expense">
+              <span class="kpi-label" id="lblExpenseSum">Expense</span>
+              <output id="sumExpense" class="kpi-val" dir="ltr">0</output>
+            </div>
+            <div class="kpi kpi-income">
+              <span class="kpi-label" id="lblIncomeSum">Income</span>
+              <output id="sumIncome" class="kpi-val" dir="ltr">0</output>
+            </div>
+          </div>
+        </div>
+
+        <form id="entryForm" class="card entry-card" novalidate>
+          <div class="segmented type-toggle" role="group" aria-label="Entry type">
+            <button id="typeExpense" class="seg-btn active" type="button" aria-pressed="true">Expense</button>
+            <button id="typeIncome" class="seg-btn" type="button" aria-pressed="false">Income</button>
+          </div>
+
+          <div class="amount-row">
+            <label class="sr-only" for="amountInput" id="lblAmount">Amount</label>
+            <span id="currencyPrefix" class="currency-prefix" dir="ltr">$</span>
+            <input id="amountInput" class="amount-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="amountHint">
+          </div>
+          <p id="amountHint" class="field-error" role="status" hidden></p>
+
+          <div class="cat-picker-head">
+            <span class="field-label" id="lblCategory">Category</span>
+            <button id="openAddCat" class="link-btn" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span id="lblNewCatBtn">Custom</span>
+            </button>
+          </div>
+          <div id="categoryGrid" class="category-grid" role="radiogroup" aria-labelledby="lblCategory"></div>
+
+          <div class="meta-row">
+            <div class="meta-field meta-date">
+              <label for="dateInput" class="sr-only" id="lblDate">Date</label>
+              <input id="dateInput" type="date" required>
+            </div>
+            <div class="meta-field meta-note">
+              <label for="noteInput" class="sr-only" id="lblNote">Note</label>
+              <input id="noteInput" type="text" maxlength="80" autocomplete="off" placeholder="Note (optional)">
+            </div>
+          </div>
+
+          <button id="submitEntry" class="primary-btn" type="submit">Add entry</button>
+        </form>
+      </section>
+
+      <section class="right-column" aria-label="Records, trends and backup">
+        <nav class="tab-bar" role="tablist" aria-label="Views">
+          <button id="tabLedger" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="panelLedger">Ledger</button>
+          <button id="tabTrends" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panelTrends">Trends</button>
+          <button id="tabManage" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panelManage">Backup &amp; Tags</button>
+        </nav>
+
+        <div id="sampleBanner" class="sample-banner" hidden>
+          <span id="sampleBannerText">Showing sample records</span>
+          <button id="clearSampleBtn" class="btn-ghost-sm" type="button">Start fresh</button>
+        </div>
+
+        <section id="panelLedger" class="panel" role="tabpanel" aria-labelledby="tabLedger">
+          <div class="filter-bar">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+              <label class="sr-only" for="searchInput" id="lblSearch">Search notes or categories</label>
+              <input id="searchInput" type="search" autocomplete="off" placeholder="Search notes or categories">
+            </div>
+            <label class="sr-only" for="filterCategory" id="lblFilterCat">Filter category</label>
+            <select id="filterCategory" class="compact-select"></select>
+          </div>
+          <div id="ledgerList" class="ledger-list"></div>
+        </section>
+
+        <section id="panelTrends" class="panel" role="tabpanel" aria-labelledby="tabTrends" hidden>
+          <div class="card chart-card">
+            <div class="chart-head">
+              <h2 id="lblTrendTitle" class="card-title">6-Month Trend</h2>
+              <div class="chart-legend" id="trendLegend">
+                <span class="leg-item"><i class="dot dot-income"></i><span id="lblLegIncome">Income</span></span>
+                <span class="leg-item"><i class="dot dot-expense"></i><span id="lblLegExpense">Expense</span></span>
+                <span class="leg-item"><i class="dot dot-net"></i><span id="lblLegNet">Net</span></span>
+              </div>
+            </div>
+            <div id="trendDetail" class="trend-detail" aria-live="polite"></div>
+            <div id="trendChart" class="trend-chart"></div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="chart-head">
+              <h2 id="lblBreakTitle" class="card-title">Category Breakdown</h2>
+              <div class="segmented seg-sm" role="group" aria-label="Breakdown type">
+                <button id="breakExpense" class="seg-btn active" type="button" aria-pressed="true">Expense</button>
+                <button id="breakIncome" class="seg-btn" type="button" aria-pressed="false">Income</button>
+              </div>
+            </div>
+            <div id="breakdownBody" class="breakdown-body"></div>
+          </div>
+        </section>
+
+        <section id="panelManage" class="panel" role="tabpanel" aria-labelledby="tabManage" hidden>
+          <div class="card manage-card">
+            <div class="card-head-row">
+              <h2 id="lblCatMgrTitle" class="card-title">Categories</h2>
+              <button id="manageAddCat" class="btn-secondary-sm" type="button">+ New category</button>
+            </div>
+            <div class="segmented seg-sm" role="group" aria-label="Manage category type">
+              <button id="mgrCatExpense" class="seg-btn active" type="button" aria-pressed="true">Expense</button>
+              <button id="mgrCatIncome" class="seg-btn" type="button" aria-pressed="false">Income</button>
+            </div>
+            <ul id="manageCatList" class="manage-cat-list"></ul>
+          </div>
+
+          <div class="card manage-card">
+            <h2 id="lblBackupTitle" class="card-title">Backup &amp; Export</h2>
+            <p id="lblBackupHint" class="muted-note">All records stay on this device. Export a JSON backup regularly to keep your data safe.</p>
+            <div class="action-grid">
+              <button id="exportJsonBtn" class="btn-secondary" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><polyline points="7 10 12 15 17 10"></polyline><path d="M5 20h14"></path></svg>
+                <span id="lblExportJson">Export JSON</span>
+              </button>
+              <button id="importJsonBtn" class="btn-secondary" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><polyline points="7 8 12 3 17 8"></polyline><path d="M5 20h14"></path></svg>
+                <span id="lblImportJson">Import JSON</span>
+              </button>
+              <button id="exportCsvMonthBtn" class="btn-secondary" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="12" y2="17"></line></svg>
+                <span id="lblExportCsvMonth">CSV (month)</span>
+              </button>
+              <button id="exportCsvAllBtn" class="btn-secondary" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+                <span id="lblExportCsvAll">CSV (all)</span>
+              </button>
+            </div>
+            <input id="importFileInput" type="file" accept="application/json,.json" hidden>
+            <div class="danger-zone">
+              <button id="loadSampleBtn" class="btn-ghost-sm" type="button">Load sample data</button>
+              <button id="clearAllBtn" class="btn-danger-outline" type="button">Clear all records</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Help & Preferences Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn-sm" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-top-actions">
+      <button id="shareTool" class="btn-secondary help-share-btn" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><line x1="8.2" y1="10.8" x2="15.8" y2="6.2"></line><line x1="8.2" y1="13.2" x2="15.8" y2="17.8"></line></svg>
+        <span id="lblShareTool">Share tool</span>
+      </button>
+      <p id="shareHint" class="muted-note small-note">Shares the clean app link only — never your records.</p>
+    </div>
+
+    <div class="prefs-grid">
+      <label class="pref-row" for="language">
+        <span id="lblLangPref" data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <label class="pref-row" for="currencySelect">
+        <span id="lblCurrencyPref">Currency</span>
+        <select id="currencySelect" aria-label="Currency">
+          <option value="TWD">NT$ · TWD</option>
+          <option value="USD">$ · USD</option>
+          <option value="EUR">€ · EUR</option>
+          <option value="JPY">¥ · JPY</option>
+          <option value="GBP">£ · GBP</option>
+          <option value="HKD">HK$ · HKD</option>
+          <option value="CNY">CN¥ · CNY</option>
+        </select>
+      </label>
+    </div>
+
+    <section class="help-section">
+      <h3 id="lblGuideTitle">Quick Guide</h3>
+      <p id="lblGuideP1"></p>
+      <p id="lblGuideP2"></p>
+      <p id="lblGuideP3"></p>
+    </section>
+
+    <button id="pwaInstallBtn" class="btn-secondary pwa-install-btn" type="button" hidden>Install to Home Screen</button>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ledger-lite&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <!-- Edit Entry Dialog -->
+  <dialog id="editDialog" aria-labelledby="editDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="editDialogTitle">Edit entry</h2>
+      <button id="editClose" class="icon-btn-sm" aria-label="Close">×</button>
+    </form>
+    <form id="editForm" class="dialog-body" novalidate>
+      <div class="segmented seg-sm" role="group" aria-label="Entry type">
+        <button id="editTypeExpense" class="seg-btn active" type="button" aria-pressed="true">Expense</button>
+        <button id="editTypeIncome" class="seg-btn" type="button" aria-pressed="false">Income</button>
+      </div>
+      <label class="field-stack">
+        <span id="lblEditAmount">Amount</span>
+        <input id="editAmount" type="text" inputmode="decimal" autocomplete="off" required>
+      </label>
+      <label class="field-stack">
+        <span id="lblEditCategory">Category</span>
+        <select id="editCategory"></select>
+      </label>
+      <label class="field-stack">
+        <span id="lblEditDate">Date</span>
+        <input id="editDate" type="date" required>
+      </label>
+      <label class="field-stack">
+        <span id="lblEditNote">Note</span>
+        <input id="editNote" type="text" maxlength="80" autocomplete="off">
+      </label>
+      <p id="editError" class="field-error" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button id="editDeleteBtn" class="btn-danger-outline" type="button">Delete</button>
+        <button id="editSaveBtn" class="primary-btn" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Category Editor Dialog -->
+  <dialog id="catDialog" aria-labelledby="catDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="catDialogTitle">New category</h2>
+      <button id="catClose" class="icon-btn-sm" aria-label="Close">×</button>
+    </form>
+    <form id="catForm" class="dialog-body" novalidate>
+      <div class="segmented seg-sm" role="group" aria-label="Category type">
+        <button id="catTypeExpense" class="seg-btn active" type="button" aria-pressed="true">Expense</button>
+        <button id="catTypeIncome" class="seg-btn" type="button" aria-pressed="false">Income</button>
+      </div>
+      <label class="field-stack">
+        <span id="lblCatName">Name</span>
+        <input id="catNameInput" type="text" maxlength="20" autocomplete="off" required>
+      </label>
+      <div class="field-stack">
+        <span id="lblCatIcon">Icon</span>
+        <div id="catIconChoices" class="icon-choice-grid"></div>
+      </div>
+      <div class="field-stack">
+        <span id="lblCatColor">Color</span>
+        <div id="catColorChoices" class="color-choice-row"></div>
+      </div>
+      <p id="catError" class="field-error" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button id="catDeleteBtn" class="btn-danger-outline" type="button" hidden>Delete</button>
+        <button id="catSaveBtn" class="primary-btn" type="submit">Save category</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirm Action Dialog (Clear All / Import JSON) -->
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle">Confirm</h2>
+      <button id="confirmClose" class="icon-btn-sm" aria-label="Close">×</button>
+    </form>
+    <p id="confirmBody" class="dialog-desc"></p>
+    <div id="confirmActions" class="dialog-actions-stack">
+      <button id="confirmPrimary" class="btn-secondary" type="button">Confirm</button>
+      <button id="confirmSecondary" class="btn-danger-outline" type="button" hidden>Replace</button>
+      <button id="confirmCancel" class="btn-ghost" type="button">Cancel</button>
+    </div>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "appName": "Ledger Lite",
+    "moreApps": "More apps by TaiOne ↗"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appName": "極簡記帳本",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appName": "极简记账本",
+    "moreApps": "查看 TaiOne 的其他应用 ↗"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appName": "シンプル家計簿",
+    "moreApps": "TaiOne のほかのアプリを見る ↗"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appName": "간단 가계부",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗"
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appName": "Libro de gastos",
+    "moreApps": "Más apps de TaiOne ↗"
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appName": "Controle de gastos",
+    "moreApps": "Mais apps de TaiOne ↗"
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appName": "Carnet de dépenses",
+    "moreApps": "Autres apps de TaiOne ↗"
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appName": "Haushaltsbuch",
+    "moreApps": "Weitere Apps von TaiOne ↗"
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appName": "Libro spese",
+    "moreApps": "Altre app di TaiOne ↗"
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appName": "Учёт расходов",
+    "moreApps": "Другие приложения TaiOne ↗"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appName": "Harcama defteri",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗"
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appName": "دفتر المصاريف",
+    "moreApps": "تطبيقات أخرى من TaiOne ↗"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appName": "खर्च डायरी",
+    "moreApps": "TaiOne के अन्य ऐप देखें ↗"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appName": "খরচের খাতা",
+    "moreApps": "TaiOne-এর আরও অ্যাপ দেখুন ↗"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appName": "Catatan keuangan",
+    "moreApps": "Aplikasi lain dari TaiOne ↗"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appName": "Sổ chi tiêu",
+    "moreApps": "Xem thêm ứng dụng của TaiOne ↗"
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appName": "สมุดรายรับรายจ่าย",
+    "moreApps": "ดูแอปอื่น ๆ ของ TaiOne ↗"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const APP_ID = 'ledger-lite';
+const DATA_KEY = 'ledger-lite.data.v1';
+const LANG_KEY = 'ledger-lite.language';
+const SCHEMA_VERSION = 1;
+const MAX_AMOUNT = 999999999;
+const BETA_TAG = 'Beta';
+const SHARE_URL = 'https://peterkuo.github.io/ledger-lite/';
+
+const CURRENCIES = {
+  TWD: { symbol: 'NT$', decimals: 0 },
+  USD: { symbol: '$', decimals: 2 },
+  EUR: { symbol: '€', decimals: 2 },
+  JPY: { symbol: '¥', decimals: 0 },
+  GBP: { symbol: '£', decimals: 2 },
+  HKD: { symbol: 'HK$', decimals: 2 },
+  CNY: { symbol: 'CN¥', decimals: 2 }
+};
+
+const PALETTE = [
+  '#345747', '#9c4237', '#4a6572', '#8f6b3a',
+  '#5d576b', '#4d7263', '#a05d4f', '#6b705c'
+];
+
+const ICON_PATHS = {
+  food: ['M6 3v7a2 2 0 0 0 4 0V3', 'M8 12v9', 'M16 3v18', 'M16 3a3 3 0 0 1 3 3v5h-3'],
+  transit: ['M5 11l1.5-6h11L19 11v7a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7Z', 'M5 11h14', 'M8 14h.01', 'M16 14h.01'],
+  bag: ['M6 8h12l1 12H5L6 8Z', 'M9 8V6a3 3 0 0 1 6 0v2'],
+  coffee: ['M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9Z', 'M16 10h2a2.5 2.5 0 0 1 0 5h-2', 'M8 4v2', 'M12 4v2'],
+  home: ['M4 11l8-7 8 7', 'M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9', 'M10 20v-5h4v5'],
+  health: ['M12 5v14', 'M5 12h14', 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z'],
+  cart: ['M4 5h2l2 10h9l2-7H7', 'M9 19a1 1 0 1 0 0 0.01', 'M16 19a1 1 0 1 0 0 0.01'],
+  wallet: ['M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z', 'M16 11h4v4h-4a2 2 0 0 1 0-4Z'],
+  briefcase: ['M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Z', 'M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2', 'M4 12h16'],
+  trend: ['M4 17l5-5 4 4 7-8', 'M15 8h5v5'],
+  gift: ['M4 10h16v10H4V10Z', 'M3 7h18v3H3V7Z', 'M12 7v13', 'M12 7c-1.8 0-3-1-3-2.2S10.2 3 12 5c1.8-2 3-1.4 3-.2S13.8 7 12 7Z'],
+  tag: ['M4 12l8-8h7v7l-8 8-7-7Z', 'M15.5 7.5h.01']
+};
+
+const ICON_KEYS = Object.keys(ICON_PATHS);
+
+const UI = {
+  en: {
+    appTitle: 'Ledger Lite',
+    balance: 'Balance',
+    expense: 'Expense',
+    income: 'Income',
+    amount: 'Amount',
+    category: 'Category',
+    customBtn: 'Custom',
+    date: 'Date',
+    note: 'Note',
+    notePlaceholder: 'Note (optional)',
+    addEntry: 'Add entry',
+    tabLedger: 'Ledger',
+    tabTrends: 'Trends',
+    tabManage: 'Backup & Tags',
+    sampleBanner: 'Showing sample records',
+    startFresh: 'Start fresh',
+    searchPlaceholder: 'Search notes or categories',
+    allCategories: 'All categories',
+    emptyMonth: 'No records for this month yet.',
+    emptyFilter: 'No matching records found.',
+    trendTitle: '6-Month Trend',
+    net: 'Net',
+    breakdownTitle: 'Category Breakdown',
+    noDataChart: 'Add records to view breakdown.',
+    catMgrTitle: 'Categories',
+    newCategoryBtn: '+ New category',
+    backupTitle: 'Backup & Export',
+    backupHint: 'All records stay on this device. Export a JSON backup regularly to keep your data safe.',
+    exportJson: 'Export JSON',
+    importJson: 'Import JSON',
+    exportCsvMonth: 'CSV (month)',
+    exportCsvAll: 'CSV (all)',
+    loadSample: 'Load sample data',
+    clearAll: 'Clear all records',
+    shareTool: 'Share tool',
+    shareHint: 'Shares the clean app link only — never your records.',
+    shareText: 'Ledger Lite — minimalist offline expense tracker. Zero ads, no login, local JSON/CSV backup.',
+    shareCopied: 'App link copied.',
+    currencyPref: 'Currency',
+    guideTitle: 'Quick Guide',
+    guideP1: '3-second entry: choose Expense or Income, enter an amount, tap a category, and press Add entry. Press Enter to log quickly.',
+    guideP2: 'Edit or undo: tap any row in Ledger to edit or delete it. Deleted records show an Undo button for 5 seconds.',
+    guideP3: 'Backup & privacy: everything stays locally in your browser with zero uploads. Use Export JSON regularly or download the offline HTML file.',
+    multiInstall: 'iPhone / iPad lets you add multiple separate icons to the Home Screen (e.g., Personal and Travel), each keeping its own records. Android Chrome icons usually share one storage.',
+    pwaInstall: 'Install to Home Screen',
+    editTitle: 'Edit entry',
+    saveChanges: 'Save changes',
+    deleteBtn: 'Delete',
+    newCatTitle: 'New category',
+    editCatTitle: 'Edit category',
+    catNameLabel: 'Name',
+    catIconLabel: 'Icon',
+    catColorLabel: 'Color',
+    saveCategory: 'Save category',
+    undo: 'Undo',
+    cancel: 'Cancel',
+    confirmTitle: 'Confirm',
+    addedToast: 'Added',
+    savedToast: 'Saved',
+    deletedToast: 'Deleted',
+    restoredToast: 'Restored',
+    exportedJsonToast: 'JSON backup downloaded.',
+    exportedCsvToast: 'CSV exported.',
+    importedToast: 'Backup imported.',
+    clearedToast: 'All records cleared.',
+    sampleLoadedToast: 'Sample records loaded.',
+    catSavedToast: 'Category saved.',
+    catDeletedToast: 'Category deleted.',
+    errAmount: 'Enter a positive amount (up to 999,999,999).',
+    errDate: 'Choose a valid date.',
+    errCatName: 'Enter a category name (max 20 characters).',
+    errImportInvalid: 'Invalid backup file. Expected a Ledger Lite JSON export.',
+    errStorageFull: 'Storage is full. Export a JSON backup and clear old entries.',
+    errGeneric: 'Something went wrong. Your saved data is safe.',
+    reloadBtn: 'Reload',
+    clearConfirmTitle: 'Clear all records?',
+    clearConfirmBody: 'This removes every record in your ledger. You can click Undo right after clearing.',
+    clearConfirmAction: 'Clear all',
+    sampleClearTitle: 'Clear sample records?',
+    sampleClearBody: 'Removes the starter sample entries so you can start your own ledger cleanly.',
+    sampleClearAction: 'Clear samples',
+    importTitle: 'Import JSON backup',
+    importBody: 'Found {n} record(s) and {c} category(s). Merge keeps existing items; Replace overwrites them.',
+    importMerge: 'Merge into ledger',
+    importReplace: 'Replace all data',
+    delCatTitle: 'Delete category?',
+    delCatBody: '“{name}” is used by {n} record(s). Those records will move to “Other”.',
+    delCatAction: 'Delete category',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    jumpToday: 'Jump to current month',
+    otherName: 'Other',
+    entryCount: '{n} items',
+    defaultExpense: {
+      food: 'Food',
+      transit: 'Transit',
+      daily: 'Daily',
+      coffee: 'Coffee',
+      home: 'Housing',
+      health: 'Health',
+      shopping: 'Shopping',
+      other_exp: 'Other'
+    },
+    defaultIncome: {
+      salary: 'Salary',
+      bonus: 'Bonus',
+      invest: 'Invest',
+      other_inc: 'Other'
+    },
+    sampleNotes: {
+      bento: 'Lunch bento',
+      mrt: 'Metro pass',
+      groceries: 'Supermarket',
+      latte: 'Latte',
+      rent: 'Monthly rent',
+      pharmacy: 'Pharmacy',
+      shoes: 'Running socks',
+      salary: 'Monthly salary',
+      dividend: 'ETF dividend',
+      dinner: 'Dinner noodles',
+      taxi: 'Cab ride',
+      utilities: 'Power & water',
+      bonus: 'Quarterly bonus'
+    }
+  },
+  'zh-TW': {
+    appTitle: '極簡記帳本',
+    balance: '結餘',
+    expense: '支出',
+    income: '收入',
+    amount: '金額',
+    category: '分類',
+    customBtn: '自訂',
+    date: '日期',
+    note: '備註',
+    notePlaceholder: '備註（選填）',
+    addEntry: '記一筆',
+    tabLedger: '明細',
+    tabTrends: '趨勢',
+    tabManage: '分類與備份',
+    sampleBanner: '目前顯示範例資料',
+    startFresh: '清空範例',
+    searchPlaceholder: '搜尋備註或分類',
+    allCategories: '全部分類',
+    emptyMonth: '這個月份還沒有紀錄。',
+    emptyFilter: '找不到符合條件的紀錄。',
+    trendTitle: '近 6 個月趨勢',
+    net: '結餘',
+    breakdownTitle: '本月分類佔比',
+    noDataChart: '新增紀錄後即可查看統計。',
+    catMgrTitle: '自訂分類',
+    newCategoryBtn: '+ 新增分類',
+    backupTitle: '備份與匯出',
+    backupHint: '所有帳目只存在這台裝置。建議定期匯出 JSON 備份，換機或清除快取更安心。',
+    exportJson: '匯出 JSON',
+    importJson: '匯入 JSON',
+    exportCsvMonth: 'CSV（本月）',
+    exportCsvAll: 'CSV（全部）',
+    loadSample: '載入範例資料',
+    clearAll: '清空全部紀錄',
+    shareTool: '分享此工具',
+    shareHint: '只分享乾淨的工具網址，絕不包含你的帳目資料。',
+    shareText: '極簡記帳本 Ledger Lite — 零廣告、免登入、純本機離線記帳與 JSON/CSV 備份。',
+    shareCopied: '已複製工具網址。',
+    currencyPref: '幣別',
+    guideTitle: '快速說明',
+    guideP1: '3 秒快記：選「支出／收入」、輸入金額、點一下分類，再按「記一筆」（桌面可直接按 Enter）。',
+    guideP2: '編輯與復原：在「明細」點擊任何一筆即可修改或刪除；刪除後 5 秒內可按「復原」。',
+    guideP3: '隱私與備份：資料只保存在本機瀏覽器，絕不上傳。可隨時匯出 JSON 備份或下載離線單檔 HTML。',
+    multiInstall: 'iPhone / iPad 可將同一網址多次加入主畫面（如「日常帳本」「旅遊帳本」），各自保存獨立紀錄；Android Chrome 多個圖示通常共用同一份資料。',
+    pwaInstall: '安裝到主畫面',
+    editTitle: '編輯紀錄',
+    saveChanges: '儲存變更',
+    deleteBtn: '刪除',
+    newCatTitle: '新增分類',
+    editCatTitle: '編輯分類',
+    catNameLabel: '分類名稱',
+    catIconLabel: '圖示',
+    catColorLabel: '顏色',
+    saveCategory: '儲存分類',
+    undo: '復原',
+    cancel: '取消',
+    confirmTitle: '確認',
+    addedToast: '已記帳',
+    savedToast: '已儲存',
+    deletedToast: '已刪除',
+    restoredToast: '已復原',
+    exportedJsonToast: '已下載 JSON 備份檔。',
+    exportedCsvToast: '已匯出 CSV 試算表。',
+    importedToast: '已匯入備份資料。',
+    clearedToast: '已清空全部紀錄。',
+    sampleLoadedToast: '已載入範例資料。',
+    catSavedToast: '已儲存分類。',
+    catDeletedToast: '已刪除分類。',
+    errAmount: '請輸入大於 0 的有效金額（上限 999,999,999）。',
+    errDate: '請選擇有效日期。',
+    errCatName: '請輸入分類名稱（最多 20 字）。',
+    errImportInvalid: '備份檔格式不正確，請選擇 Ledger Lite 匯出的 JSON 檔案。',
+    errStorageFull: '瀏覽器空間已滿，請先匯出 JSON 備份並清理舊資料。',
+    errGeneric: '發生未預期的問題，既有資料仍安全保留。',
+    reloadBtn: '重新載入',
+    clearConfirmTitle: '要清空全部紀錄嗎？',
+    clearConfirmBody: '這會移除帳本中的所有紀錄；執行後 5 秒內仍可點「復原」。',
+    clearConfirmAction: '確認清空',
+    sampleClearTitle: '要清空範例資料嗎？',
+    sampleClearBody: '移除開箱範例紀錄，方便你從零開始記帳。',
+    sampleClearAction: '清空範例',
+    importTitle: '匯入 JSON 備份',
+    importBody: '偵測到 {n} 筆紀錄、{c} 個分類。「合併」保留現有資料；「取代」會覆蓋目前帳本。',
+    importMerge: '合併至目前帳本',
+    importReplace: '取代全部資料',
+    delCatTitle: '要刪除這個分類嗎？',
+    delCatBody: '「{name}」目前有 {n} 筆紀錄，刪除後這些紀錄會移至「其他」。',
+    delCatAction: '刪除分類',
+    prevMonth: '上個月',
+    nextMonth: '下個月',
+    jumpToday: '回到本月',
+    otherName: '其他',
+    entryCount: '{n} 筆',
+    defaultExpense: {
+      food: '餐飲',
+      transit: '交通',
+      daily: '日用',
+      coffee: '咖啡',
+      home: '居家',
+      health: '醫療',
+      shopping: '購物',
+      other_exp: '其他'
+    },
+    defaultIncome: {
+      salary: '薪資',
+      bonus: '獎金',
+      invest: '投資',
+      other_inc: '其他'
+    },
+    sampleNotes: {
+      bento: '午餐便當',
+      mrt: '捷運月票',
+      groceries: '全聯採買',
+      latte: '拿鐵咖啡',
+      rent: '本月房租',
+      pharmacy: '藥局用品',
+      shoes: '運動襪',
+      salary: '本月薪資',
+      dividend: 'ETF 配息',
+      dinner: '晚餐麵食',
+      taxi: '計程車',
+      utilities: '水電費',
+      bonus: '季獎金'
+    }
+  }
+};
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function ui() {
+  return UI[currentLang()] || UI.en;
+}
+
+function defaultCurrencyForLang(code) {
+  if (code === 'zh-TW') return 'TWD';
+  if (code === 'ja') return 'JPY';
+  if (code === 'zh-CN') return 'CNY';
+  if (['de', 'fr', 'it', 'es', 'pt'].includes(code)) return 'EUR';
+  return 'USD';
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function monthStr(date = new Date()) {
+  return date.getFullYear() + '-' + pad2(date.getMonth() + 1);
+}
+
+function shiftMonth(ym, delta) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return monthStr(d);
+}
+
+function safeId(prefix) {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function roundMoney(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+function parseAmount(raw) {
+  const clean = String(raw ?? '').trim().replaceAll(',', '');
+  if (!clean || !/^\d+(?:\.\d{1,2})?$/.test(clean)) return null;
+  const num = Number(clean);
+  if (!Number.isFinite(num) || num <= 0 || num > MAX_AMOUNT) return null;
+  return roundMoney(num);
+}
+
+function validDate(str) {
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const [y, m, d] = str.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function makeSvg(iconKey, size = 16) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.9');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const paths = ICON_PATHS[iconKey] || ICON_PATHS.tag;
+  for (const d of paths) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', d);
+    svg.appendChild(p);
+  }
+  return svg;
+}
+
+function buildDefaultCategories(langCode) {
+  const copy = UI[langCode] || UI.en;
+  return [
+    { id: 'food', type: 'expense', name: copy.defaultExpense.food, icon: 'food', color: '#9c4237', builtin: true },
+    { id: 'transit', type: 'expense', name: copy.defaultExpense.transit, icon: 'transit', color: '#4a6572', builtin: true },
+    { id: 'daily', type: 'expense', name: copy.defaultExpense.daily, icon: 'cart', color: '#8f6b3a', builtin: true },
+    { id: 'coffee', type: 'expense', name: copy.defaultExpense.coffee, icon: 'coffee', color: '#a05d4f', builtin: true },
+    { id: 'home', type: 'expense', name: copy.defaultExpense.home, icon: 'home', color: '#5d576b', builtin: true },
+    { id: 'health', type: 'expense', name: copy.defaultExpense.health, icon: 'health', color: '#4d7263', builtin: true },
+    { id: 'shopping', type: 'expense', name: copy.defaultExpense.shopping, icon: 'bag', color: '#6b705c', builtin: true },
+    { id: 'other_exp', type: 'expense', name: copy.defaultExpense.other_exp, icon: 'tag', color: '#6f7368', builtin: true },
+    { id: 'salary', type: 'income', name: copy.defaultIncome.salary, icon: 'wallet', color: '#345747', builtin: true },
+    { id: 'bonus', type: 'income', name: copy.defaultIncome.bonus, icon: 'gift', color: '#4d7263', builtin: true },
+    { id: 'invest', type: 'income', name: copy.defaultIncome.invest, icon: 'trend', color: '#4a6572', builtin: true },
+    { id: 'other_inc', type: 'income', name: copy.defaultIncome.other_inc, icon: 'briefcase', color: '#6b705c', builtin: true }
+  ];
+}
+
+function buildSampleEntries(langCode, currency) {
+  const copy = UI[langCode] || UI.en;
+  const n = copy.sampleNotes;
+  const scale = currency === 'TWD' ? 1 : currency === 'JPY' ? 4.5 : currency === 'CNY' ? 0.22 : currency === 'HKD' ? 0.25 : 0.032;
+  const amt = base => {
+    const raw = base * scale;
+    return CURRENCIES[currency].decimals === 0 ? Math.max(10, Math.round(raw / 5) * 5) : roundMoney(Math.max(1, raw));
+  };
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const ym = offset => {
+    const d = new Date(y, m - 1 + offset, 1);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  };
+  const dayCap = (monthKey, day) => {
+    const [yy, mm] = monthKey.split('-').map(Number);
+    const maxD = new Date(yy, mm, 0).getDate();
+    return monthKey + '-' + pad2(Math.min(day, Math.max(1, maxD)));
+  };
+  const curDay = now.getDate();
+  const cYm = ym(0);
+  const rows = [
+    { id: 'smp_c1', type: 'income', amount: amt(52000), categoryId: 'salary', date: dayCap(cYm, Math.min(curDay, 5)), note: n.salary },
+    { id: 'smp_c2', type: 'expense', amount: amt(14500), categoryId: 'home', date: dayCap(cYm, Math.min(curDay, 6)), note: n.rent },
+    { id: 'smp_c3', type: 'expense', amount: amt(1200), categoryId: 'transit', date: dayCap(cYm, Math.max(1, curDay - 4)), note: n.mrt },
+    { id: 'smp_c4', type: 'expense', amount: amt(680), categoryId: 'daily', date: dayCap(cYm, Math.max(1, curDay - 3)), note: n.groceries },
+    { id: 'smp_c5', type: 'expense', amount: amt(145), categoryId: 'coffee', date: dayCap(cYm, Math.max(1, curDay - 2)), note: n.latte },
+    { id: 'smp_c6', type: 'expense', amount: amt(320), categoryId: 'health', date: dayCap(cYm, Math.max(1, curDay - 2)), note: n.pharmacy },
+    { id: 'smp_c7', type: 'expense', amount: amt(165), categoryId: 'food', date: dayCap(cYm, Math.max(1, curDay - 1)), note: n.bento },
+    { id: 'smp_c8', type: 'income', amount: amt(2400), categoryId: 'invest', date: dayCap(cYm, curDay), note: n.dividend },
+    { id: 'smp_c9', type: 'expense', amount: amt(240), categoryId: 'food', date: dayCap(cYm, curDay), note: n.dinner },
+    { id: 'smp_p1', type: 'income', amount: amt(52000), categoryId: 'salary', date: dayCap(ym(-1), 5), note: n.salary },
+    { id: 'smp_p2', type: 'expense', amount: amt(14500), categoryId: 'home', date: dayCap(ym(-1), 6), note: n.rent },
+    { id: 'smp_p3', type: 'expense', amount: amt(7800), categoryId: 'food', date: dayCap(ym(-1), 15), note: n.dinner },
+    { id: 'smp_p4', type: 'expense', amount: amt(3400), categoryId: 'shopping', date: dayCap(ym(-1), 21), note: n.shoes },
+    { id: 'smp_p5', type: 'expense', amount: amt(1850), categoryId: 'daily', date: dayCap(ym(-1), 25), note: n.utilities },
+    { id: 'smp_p6', type: 'income', amount: amt(52000), categoryId: 'salary', date: dayCap(ym(-2), 5), note: n.salary },
+    { id: 'smp_p7', type: 'income', amount: amt(8000), categoryId: 'bonus', date: dayCap(ym(-2), 18), note: n.bonus },
+    { id: 'smp_p8', type: 'expense', amount: amt(14500), categoryId: 'home', date: dayCap(ym(-2), 6), note: n.rent },
+    { id: 'smp_p9', type: 'expense', amount: amt(12400), categoryId: 'food', date: dayCap(ym(-2), 19), note: n.groceries },
+    { id: 'smp_p10', type: 'expense', amount: amt(2600), categoryId: 'transit', date: dayCap(ym(-2), 23), note: n.taxi },
+    { id: 'smp_p11', type: 'income', amount: amt(52000), categoryId: 'salary', date: dayCap(ym(-3), 5), note: n.salary },
+    { id: 'smp_p12', type: 'expense', amount: amt(14500), categoryId: 'home', date: dayCap(ym(-3), 6), note: n.rent },
+    { id: 'smp_p13', type: 'expense', amount: amt(9200), categoryId: 'food', date: dayCap(ym(-3), 12), note: n.bento },
+    { id: 'smp_p14', type: 'expense', amount: amt(4500), categoryId: 'shopping', date: dayCap(ym(-3), 24), note: n.groceries }
+  ];
+  return rows.map(r => ({ ...r, createdAt: Date.now() }));
+}
+
+function sanitizeCategory(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.id) ? raw.id : '';
+  const type = raw.type === 'income' ? 'income' : raw.type === 'expense' ? 'expense' : '';
+  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 20) : '';
+  const icon = ICON_PATHS[raw.icon] ? raw.icon : 'tag';
+  const color = typeof raw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.color) ? raw.color : PALETTE[0];
+  if (!id || !type || !name) return null;
+  return { id, type, name, icon, color, builtin: Boolean(raw.builtin) };
+}
+
+function sanitizeEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw.id) ? raw.id : safeId('ent');
+  const type = raw.type === 'income' ? 'income' : raw.type === 'expense' ? 'expense' : '';
+  const amount = parseAmount(raw.amount);
+  const categoryId = typeof raw.categoryId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.categoryId) ? raw.categoryId : (type === 'income' ? 'other_inc' : 'other_exp');
+  const date = validDate(raw.date) ? raw.date : '';
+  const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 80) : '';
+  const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now();
+  if (!type || amount === null || !date) return null;
+  return { id, type, amount, categoryId, date, note, createdAt };
+}
+
+function normalizeState(raw, langCode) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.entries)) return null;
+  const currency = CURRENCIES[raw.currency] ? raw.currency : defaultCurrencyForLang(langCode);
+  const cats = Array.isArray(raw.categories) ? raw.categories.map(sanitizeCategory).filter(Boolean) : [];
+  const hasExpOther = cats.some(c => c.id === 'other_exp' && c.type === 'expense');
+  const hasIncOther = cats.some(c => c.id === 'other_inc' && c.type === 'income');
+  const mergedCats = cats.length ? cats : buildDefaultCategories(langCode);
+  if (!hasExpOther && cats.length) {
+    mergedCats.push({ id: 'other_exp', type: 'expense', name: (UI[langCode] || UI.en).otherName, icon: 'tag', color: '#6f7368', builtin: true });
+  }
+  if (!hasIncOther && cats.length) {
+    mergedCats.push({ id: 'other_inc', type: 'income', name: (UI[langCode] || UI.en).otherName, icon: 'briefcase', color: '#6b705c', builtin: true });
+  }
+  const seen = new Set();
+  const entries = [];
+  for (const row of raw.entries) {
+    const clean = sanitizeEntry(row);
+    if (!clean || seen.has(clean.id)) continue;
+    seen.add(clean.id);
+    entries.push(clean);
+  }
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    currency,
+    isSample: Boolean(raw.isSample),
+    categories: mergedCats,
+    entries
+  };
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:ledger-lite:v001:' + LANG_KEY)); } catch {}
+
+function loadState() {
+  const langCode = currentLang();
+  try {
+    const raw = localStorage.getItem('archive:ledger-lite:v001:' + DATA_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const clean = normalizeState(parsed, langCode);
+      if (clean) return clean;
+    }
+  } catch {}
+  const currency = defaultCurrencyForLang(langCode);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    currency,
+    isSample: true,
+    categories: buildDefaultCategories(langCode),
+    entries: buildSampleEntries(langCode, currency)
+  };
+}
+
+let state = loadState();
+let selectedMonth = monthStr();
+let activeTab = 'ledger';
+let entryType = 'expense';
+let selectedCategoryId = 'food';
+let breakdownType = 'expense';
+let manageCatType = 'expense';
+let editingEntryId = null;
+let editingCatId = null;
+let editEntryType = 'expense';
+let catEditType = 'expense';
+let catEditIcon = 'tag';
+let catEditColor = PALETTE[0];
+let activeTrendMonth = selectedMonth;
+let pendingConfirm = null;
+let deferredInstallPrompt = null;
+let toastTimer = 0;
+let undoHandler = null;
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:ledger-lite:v001:' + DATA_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    showToast(ui().errStorageFull, 3500);
+    return false;
+  }
+}
+
+function hasUnsavedDraft() {
+  const amt = (el('amountInput')?.value || '').trim();
+  const editOpen = el('editDialog')?.open;
+  const catOpen = el('catDialog')?.open;
+  return Boolean(amt || editOpen || catOpen);
+}
+window.hasUnsavedDraft = hasUnsavedDraft;
+
+function formatMoney(amount, withSign = false, signType = '') {
+  const cfg = CURRENCIES[state.currency] || CURRENCIES.USD;
+  const abs = Math.abs(Number(amount) || 0);
+  const num = abs.toLocaleString(currentLang(), {
+    minimumFractionDigits: cfg.decimals,
+    maximumFractionDigits: cfg.decimals
+  });
+  let prefix = '';
+  if (withSign && abs > 0) {
+    prefix = signType === 'income' ? '+' : '−';
+  } else if (Number(amount) < 0) {
+    prefix = '−';
+  }
+  return prefix + cfg.symbol + num;
+}
+
+function formatMonthLabel(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  try {
+    return new Intl.DateTimeFormat(currentLang(), { year: 'numeric', month: 'short' }).format(new Date(y, m - 1, 1));
+  } catch {
+    return ym;
+  }
+}
+
+function formatDayLabel(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  try {
+    return new Intl.DateTimeFormat(currentLang(), { month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(y, m - 1, d));
+  } catch {
+    return dateStr;
+  }
+}
+
+function categoryDisplayName(cat) {
+  if (cat && cat.builtin) {
+    const copy = ui();
+    if (cat.type === 'expense' && copy.defaultExpense[cat.id]) return copy.defaultExpense[cat.id];
+    if (cat.type === 'income' && copy.defaultIncome[cat.id]) return copy.defaultIncome[cat.id];
+  }
+  return cat ? cat.name : ui().otherName;
+}
+
+function getCategory(id, fallbackType = 'expense') {
+  const found = state.categories.find(c => c.id === id) ||
+    state.categories.find(c => c.id === (fallbackType === 'income' ? 'other_inc' : 'other_exp'));
+  if (found) return { ...found, name: categoryDisplayName(found) };
+  return { id: fallbackType === 'income' ? 'other_inc' : 'other_exp', type: fallbackType, name: ui().otherName, icon: 'tag', color: '#6f7368' };
+}
+
+function showToast(message, durationMs = 2000, onUndo = null) {
+  const toast = el('toast');
+  const textNode = el('toastText');
+  const undoBtn = el('toastUndo');
+  if (!toast || !textNode || !undoBtn) return;
+  clearTimeout(toastTimer);
+  undoHandler = onUndo;
+  textNode.textContent = String(message ?? '');
+  undoBtn.textContent = ui().undo;
+  undoBtn.hidden = !onUndo;
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  const toast = el('toast');
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  undoHandler = null;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const base = messages[code] || messages.en;
+  const copy = ui();
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  const displayName = base.appName || copy.appTitle;
+  document.title = displayName;
+  el('appTitle').textContent = displayName;
+  el('version').textContent = RELEASE + ' · ' + BETA_TAG;
+  const activeVer = el('activeVersion');
+  if (activeVer) activeVer.textContent = RELEASE + ' · ' + BETA_TAG;
+
+  const langSel = el('language');
+  if (langSel.options.length > 0) {
+    langSel.options[0].textContent = base.auto;
+    langSel.value = choice || 'auto';
+  }
+  el('language').setAttribute('aria-label', base.language);
+  el('help').setAttribute('aria-label', base.help);
+  el('close').setAttribute('aria-label', base.close);
+  el('editClose').setAttribute('aria-label', base.close);
+  el('catClose').setAttribute('aria-label', base.close);
+  el('confirmClose').setAttribute('aria-label', base.close);
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (base[key]) node.textContent = base[key];
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({ app: APP_ID, v: RELEASE, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  el('lblBalance').textContent = copy.balance;
+  el('lblExpenseSum').textContent = copy.expense;
+  el('lblIncomeSum').textContent = copy.income;
+  el('typeExpense').textContent = copy.expense;
+  el('typeIncome').textContent = copy.income;
+  el('lblAmount').textContent = copy.amount;
+  el('lblCategory').textContent = copy.category;
+  el('lblNewCatBtn').textContent = copy.customBtn;
+  el('lblDate').textContent = copy.date;
+  el('lblNote').textContent = copy.note;
+  el('noteInput').placeholder = copy.notePlaceholder;
+  el('submitEntry').textContent = copy.addEntry;
+  el('tabLedger').textContent = copy.tabLedger;
+  el('tabTrends').textContent = copy.tabTrends;
+  el('tabManage').textContent = copy.tabManage;
+  el('sampleBannerText').textContent = copy.sampleBanner;
+  el('clearSampleBtn').textContent = copy.startFresh;
+  el('searchInput').placeholder = copy.searchPlaceholder;
+  el('lblSearch').textContent = copy.searchPlaceholder;
+  el('lblFilterCat').textContent = copy.category;
+  el('lblTrendTitle').textContent = copy.trendTitle;
+  el('lblLegIncome').textContent = copy.income;
+  el('lblLegExpense').textContent = copy.expense;
+  el('lblLegNet').textContent = copy.net;
+  el('lblBreakTitle').textContent = copy.breakdownTitle;
+  el('breakExpense').textContent = copy.expense;
+  el('breakIncome').textContent = copy.income;
+  el('lblCatMgrTitle').textContent = copy.catMgrTitle;
+  el('manageAddCat').textContent = copy.newCategoryBtn;
+  el('mgrCatExpense').textContent = copy.expense;
+  el('mgrCatIncome').textContent = copy.income;
+  el('lblBackupTitle').textContent = copy.backupTitle;
+  el('lblBackupHint').textContent = copy.backupHint;
+  el('lblExportJson').textContent = copy.exportJson;
+  el('lblImportJson').textContent = copy.importJson;
+  el('lblExportCsvMonth').textContent = copy.exportCsvMonth;
+  el('lblExportCsvAll').textContent = copy.exportCsvAll;
+  el('loadSampleBtn').textContent = copy.loadSample;
+  el('clearAllBtn').textContent = copy.clearAll;
+  el('lblShareTool').textContent = copy.shareTool;
+  el('shareHint').textContent = copy.shareHint;
+  el('lblCurrencyPref').textContent = copy.currencyPref;
+  el('lblGuideTitle').textContent = copy.guideTitle;
+  el('lblGuideP1').textContent = copy.guideP1;
+  el('lblGuideP2').textContent = copy.guideP2;
+  el('lblGuideP3').textContent = copy.guideP3;
+  const multiEl = el('lblMultiInstall');
+  if (multiEl) multiEl.textContent = copy.multiInstall;
+  const pwaBtn = el('pwaInstallBtn');
+  if (pwaBtn) pwaBtn.textContent = copy.pwaInstall;
+  el('editDialogTitle').textContent = copy.editTitle;
+  el('editTypeExpense').textContent = copy.expense;
+  el('editTypeIncome').textContent = copy.income;
+  el('lblEditAmount').textContent = copy.amount;
+  el('lblEditCategory').textContent = copy.category;
+  el('lblEditDate').textContent = copy.date;
+  el('lblEditNote').textContent = copy.note;
+  el('editSaveBtn').textContent = copy.saveChanges;
+  el('editDeleteBtn').textContent = copy.deleteBtn;
+  el('catTypeExpense').textContent = copy.expense;
+  el('catTypeIncome').textContent = copy.income;
+  el('lblCatName').textContent = copy.catNameLabel;
+  el('lblCatIcon').textContent = copy.catIconLabel;
+  el('lblCatColor').textContent = copy.catColorLabel;
+  el('catSaveBtn').textContent = copy.saveCategory;
+  el('catDeleteBtn').textContent = copy.deleteBtn;
+  el('confirmCancel').textContent = copy.cancel;
+  el('errorReload').textContent = copy.reloadBtn;
+  el('prevMonth').setAttribute('aria-label', copy.prevMonth);
+  el('nextMonth').setAttribute('aria-label', copy.nextMonth);
+  el('currentMonthBtn').setAttribute('title', copy.jumpToday);
+
+  renderAll();
+}
+
+function renderSummary() {
+  el('currencyPrefix').textContent = (CURRENCIES[state.currency] || CURRENCIES.USD).symbol;
+  el('currencySelect').value = state.currency;
+  el('currentMonthBtn').textContent = formatMonthLabel(selectedMonth);
+  const monthRows = state.entries.filter(e => e.date.startsWith(selectedMonth));
+  let exp = 0;
+  let inc = 0;
+  for (const r of monthRows) {
+    if (r.type === 'income') inc += r.amount;
+    else exp += r.amount;
+  }
+  exp = roundMoney(exp);
+  inc = roundMoney(inc);
+  const bal = roundMoney(inc - exp);
+  el('sumBalance').textContent = formatMoney(bal);
+  el('sumExpense').textContent = formatMoney(exp);
+  el('sumIncome').textContent = formatMoney(inc);
+  el('sampleBanner').hidden = !state.isSample || state.entries.length === 0;
+}
+
+function renderCategoryPicker() {
+  const grid = el('categoryGrid');
+  grid.replaceChildren();
+  const list = state.categories.filter(c => c.type === entryType);
+  if (!list.some(c => c.id === selectedCategoryId)) {
+    selectedCategoryId = list[0]?.id || (entryType === 'income' ? 'other_inc' : 'other_exp');
+  }
+  for (const cat of list) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cat-chip' + (cat.id === selectedCategoryId ? ' active' : '');
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(cat.id === selectedCategoryId));
+    btn.style.setProperty('--cat-color', cat.color);
+    const icon = makeSvg(cat.icon, 18);
+    icon.style.color = cat.color;
+    const span = document.createElement('span');
+    span.textContent = categoryDisplayName(cat);
+    btn.append(icon, span);
+    btn.onclick = () => {
+      selectedCategoryId = cat.id;
+      renderCategoryPicker();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+function renderFilterOptions() {
+  const sel = el('filterCategory');
+  const prev = sel.value || 'all';
+  sel.replaceChildren();
+  sel.add(new Option(ui().allCategories, 'all'));
+  for (const cat of state.categories) {
+    sel.add(new Option((cat.type === 'income' ? '+ ' : '− ') + categoryDisplayName(cat), cat.id));
+  }
+  sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'all';
+}
+
+function renderLedger() {
+  const listEl = el('ledgerList');
+  listEl.replaceChildren();
+  const q = (el('searchInput').value || '').trim().toLowerCase();
+  const filterCat = el('filterCategory').value || 'all';
+  const rows = state.entries
+    .filter(e => e.date.startsWith(selectedMonth))
+    .filter(e => filterCat === 'all' || e.categoryId === filterCat)
+    .filter(e => {
+      if (!q) return true;
+      const catName = getCategory(e.categoryId, e.type).name.toLowerCase();
+      return (e.note || '').toLowerCase().includes(q) || catName.includes(q);
+    })
+    .sort((a, b) => (b.date.localeCompare(a.date)) || (b.createdAt - a.createdAt));
+
+  if (!rows.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = (q || filterCat !== 'all') ? ui().emptyFilter : ui().emptyMonth;
+    listEl.appendChild(empty);
+    return;
+  }
+
+  const groups = new Map();
+  for (const r of rows) {
+    if (!groups.has(r.date)) groups.set(r.date, []);
+    groups.get(r.date).push(r);
+  }
+
+  for (const [dateStr, items] of groups.entries()) {
+    const group = document.createElement('div');
+    group.className = 'day-group';
+    const header = document.createElement('div');
+    header.className = 'day-header';
+    const dTitle = document.createElement('strong');
+    dTitle.textContent = formatDayLabel(dateStr);
+    const net = roundMoney(items.reduce((acc, it) => acc + (it.type === 'income' ? it.amount : -it.amount), 0));
+    const sub = document.createElement('span');
+    sub.className = 'day-sub';
+    sub.dir = 'ltr';
+    sub.textContent = net === 0 ? formatMoney(0) : formatMoney(net, true, net > 0 ? 'income' : 'expense');
+    header.append(dTitle, sub);
+    group.appendChild(header);
+
+    for (const item of items) {
+      const cat = getCategory(item.categoryId, item.type);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'entry-row';
+      row.onclick = () => openEditDialog(item.id);
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'entry-icon';
+      iconWrap.style.background = cat.color;
+      iconWrap.appendChild(makeSvg(cat.icon, 17));
+
+      const meta = document.createElement('span');
+      meta.className = 'entry-meta';
+      const title = document.createElement('span');
+      title.className = 'entry-cat';
+      title.textContent = cat.name;
+      meta.appendChild(title);
+      if (item.note) {
+        const note = document.createElement('span');
+        note.className = 'entry-note';
+        note.textContent = item.note;
+        meta.appendChild(note);
+      }
+
+      const amt = document.createElement('span');
+      amt.className = 'entry-amount ' + item.type;
+      amt.dir = 'ltr';
+      amt.textContent = formatMoney(item.amount, true, item.type);
+
+      row.append(iconWrap, meta, amt);
+      group.appendChild(row);
+    }
+    listEl.appendChild(group);
+  }
+}
+
+function renderTrends() {
+  const chartBox = el('trendChart');
+  const detailBox = el('trendDetail');
+  chartBox.replaceChildren();
+  const months = [];
+  for (let i = -5; i <= 0; i++) months.push(shiftMonth(selectedMonth, i));
+  const series = months.map(ym => {
+    let inc = 0;
+    let exp = 0;
+    for (const e of state.entries) {
+      if (!e.date.startsWith(ym)) continue;
+      if (e.type === 'income') inc += e.amount;
+      else exp += e.amount;
+    }
+    return { ym, inc: roundMoney(inc), exp: roundMoney(exp), net: roundMoney(inc - exp) };
+  });
+  if (!months.includes(activeTrendMonth)) activeTrendMonth = selectedMonth;
+
+  const showDetail = item => {
+    const copy = ui();
+    detailBox.textContent = `${formatMonthLabel(item.ym)} · ${copy.income} ${formatMoney(item.inc)} · ${copy.expense} ${formatMoney(item.exp)} · ${copy.net} ${formatMoney(item.net)}`;
+  };
+  showDetail(series.find(s => s.ym === activeTrendMonth) || series[series.length - 1]);
+
+  const W = 540, H = 200;
+  const padL = 16, padR = 16, padT = 18, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const maxVal = Math.max(100, ...series.flatMap(s => [s.inc, s.exp, Math.abs(s.net)]));
+  const stepX = plotW / series.length;
+  const barW = Math.min(20, stepX * 0.28);
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', ui().trendTitle);
+
+  for (let g = 0; g <= 3; g++) {
+    const y = padT + (plotH * g) / 3;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', String(padL));
+    line.setAttribute('x2', String(W - padR));
+    line.setAttribute('y1', String(y));
+    line.setAttribute('y2', String(y));
+    line.setAttribute('stroke', g === 3 ? '#c8c7b8' : '#e9e8de');
+    line.setAttribute('stroke-width', '1');
+    svg.appendChild(line);
+  }
+
+  const netPoints = [];
+  series.forEach((s, idx) => {
+    const cx = padL + stepX * idx + stepX / 2;
+    const incH = (s.inc / maxVal) * plotH;
+    const expH = (s.exp / maxVal) * plotH;
+    const baseLine = padT + plotH;
+
+    const hit = document.createElementNS(ns, 'g');
+    hit.setAttribute('class', 'trend-bar-btn');
+    hit.setAttribute('tabindex', '0');
+    hit.setAttribute('role', 'button');
+    hit.setAttribute('aria-label', formatMonthLabel(s.ym));
+    if (s.ym === activeTrendMonth) {
+      const hl = document.createElementNS(ns, 'rect');
+      hl.setAttribute('x', String(cx - stepX * 0.44));
+      hl.setAttribute('y', String(padT - 6));
+      hl.setAttribute('width', String(stepX * 0.88));
+      hl.setAttribute('height', String(plotH + 30));
+      hl.setAttribute('rx', '8');
+      hl.setAttribute('fill', '#f0eee4');
+      hit.appendChild(hl);
+    }
+
+    const rInc = document.createElementNS(ns, 'rect');
+    rInc.setAttribute('x', String(cx - barW - 2));
+    rInc.setAttribute('y', String(baseLine - incH));
+    rInc.setAttribute('width', String(barW));
+    rInc.setAttribute('height', String(Math.max(incH, s.inc > 0 ? 3 : 0)));
+    rInc.setAttribute('rx', '3');
+    rInc.setAttribute('fill', '#2c664a');
+    hit.appendChild(rInc);
+
+    const rExp = document.createElementNS(ns, 'rect');
+    rExp.setAttribute('x', String(cx + 2));
+    rExp.setAttribute('y', String(baseLine - expH));
+    rExp.setAttribute('width', String(barW));
+    rExp.setAttribute('height', String(Math.max(expH, s.exp > 0 ? 3 : 0)));
+    rExp.setAttribute('rx', '3');
+    rExp.setAttribute('fill', '#9c4237');
+    hit.appendChild(rExp);
+
+    const lbl = document.createElementNS(ns, 'text');
+    lbl.setAttribute('x', String(cx));
+    lbl.setAttribute('y', String(H - 12));
+    lbl.setAttribute('text-anchor', 'middle');
+    lbl.setAttribute('font-size', '12');
+    lbl.setAttribute('fill', s.ym === activeTrendMonth ? '#2c382f' : '#5c665d');
+    lbl.setAttribute('font-weight', s.ym === activeTrendMonth ? '700' : '400');
+    lbl.textContent = s.ym.slice(5) + '月';
+    if (currentLang() !== 'zh-TW' && currentLang() !== 'zh-CN' && currentLang() !== 'ja') {
+      lbl.textContent = s.ym.slice(2);
+    }
+    hit.appendChild(lbl);
+
+    const selectItem = () => {
+      activeTrendMonth = s.ym;
+      showDetail(s);
+      renderTrends();
+    };
+    hit.addEventListener('click', selectItem);
+    hit.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        selectItem();
+      }
+    });
+    svg.appendChild(hit);
+
+    const netY = baseLine - ((Math.max(0, s.net)) / maxVal) * plotH;
+    netPoints.push([cx, netY]);
+  });
+
+  if (netPoints.length > 1) {
+    const poly = document.createElementNS(ns, 'polyline');
+    poly.setAttribute('fill', 'none');
+    poly.setAttribute('stroke', '#2c382f');
+    poly.setAttribute('stroke-width', '2');
+    poly.setAttribute('stroke-linejoin', 'round');
+    poly.setAttribute('stroke-linecap', 'round');
+    poly.setAttribute('points', netPoints.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+    poly.style.pointerEvents = 'none';
+    svg.appendChild(poly);
+    for (const [nx, ny] of netPoints) {
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', String(nx));
+      c.setAttribute('cy', String(ny));
+      c.setAttribute('r', '3.5');
+      c.setAttribute('fill', '#fffef9');
+      c.setAttribute('stroke', '#2c382f');
+      c.setAttribute('stroke-width', '2');
+      c.style.pointerEvents = 'none';
+      svg.appendChild(c);
+    }
+  }
+  chartBox.appendChild(svg);
+
+  renderBreakdown();
+}
+
+function renderBreakdown() {
+  const box = el('breakdownBody');
+  box.replaceChildren();
+  const rows = state.entries.filter(e => e.date.startsWith(selectedMonth) && e.type === breakdownType);
+  const totals = new Map();
+  let total = 0;
+  for (const r of rows) {
+    total += r.amount;
+    totals.set(r.categoryId, roundMoney((totals.get(r.categoryId) || 0) + r.amount));
+  }
+  total = roundMoney(total);
+  if (!total) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = ui().noDataChart;
+    box.appendChild(empty);
+    return;
+  }
+
+  const ranked = [...totals.entries()]
+    .map(([id, sum]) => ({ cat: getCategory(id, breakdownType), sum, pct: sum / total }))
+    .sort((a, b) => b.sum - a.sum);
+
+  const donutWrap = document.createElement('div');
+  donutWrap.className = 'donut-wrap';
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', ui().breakdownTitle);
+  const radius = 42;
+  const circ = 2 * Math.PI * radius;
+  let offset = 0;
+  for (const item of ranked) {
+    const seg = Math.max(0, item.pct * circ);
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '60');
+    circle.setAttribute('cy', '60');
+    circle.setAttribute('r', String(radius));
+    circle.setAttribute('fill', 'none');
+    circle.setAttribute('stroke', item.cat.color);
+    circle.setAttribute('stroke-width', '18');
+    circle.setAttribute('stroke-dasharray', `${seg.toFixed(2)} ${(circ - seg).toFixed(2)}`);
+    circle.setAttribute('stroke-dashoffset', String((-offset).toFixed(2)));
+    circle.setAttribute('transform', 'rotate(-90 60 60)');
+    svg.appendChild(circle);
+    offset += seg;
+  }
+  const centerTxt = document.createElementNS(ns, 'text');
+  centerTxt.setAttribute('x', '60');
+  centerTxt.setAttribute('y', '58');
+  centerTxt.setAttribute('text-anchor', 'middle');
+  centerTxt.setAttribute('font-size', '9');
+  centerTxt.setAttribute('fill', '#5c665d');
+  centerTxt.textContent = breakdownType === 'income' ? ui().income : ui().expense;
+  const centerVal = document.createElementNS(ns, 'text');
+  centerVal.setAttribute('x', '60');
+  centerVal.setAttribute('y', '72');
+  centerVal.setAttribute('text-anchor', 'middle');
+  centerVal.setAttribute('font-size', '11');
+  centerVal.setAttribute('font-weight', '700');
+  centerVal.setAttribute('fill', '#2c382f');
+  centerVal.textContent = formatMoney(total);
+  svg.append(centerTxt, centerVal);
+  donutWrap.appendChild(svg);
+
+  const ul = document.createElement('ul');
+  ul.className = 'share-list';
+  for (const item of ranked) {
+    const li = document.createElement('li');
+    li.className = 'share-item';
+    const top = document.createElement('div');
+    top.className = 'share-top';
+    const nameWrap = document.createElement('span');
+    nameWrap.className = 'share-name';
+    const sw = document.createElement('span');
+    sw.className = 'share-swatch';
+    sw.style.background = item.cat.color;
+    const label = document.createElement('span');
+    label.textContent = item.cat.name;
+    nameWrap.append(sw, label);
+
+    const nums = document.createElement('span');
+    nums.className = 'share-nums';
+    nums.dir = 'ltr';
+    const pct = document.createElement('small');
+    pct.textContent = Math.round(item.pct * 100) + '%';
+    nums.append(document.createTextNode(formatMoney(item.sum)), pct);
+
+    top.append(nameWrap, nums);
+    const track = document.createElement('div');
+    track.className = 'share-track';
+    const fill = document.createElement('div');
+    fill.className = 'share-fill';
+    fill.style.width = Math.max(3, item.pct * 100).toFixed(1) + '%';
+    fill.style.background = item.cat.color;
+    track.appendChild(fill);
+    li.append(top, track);
+    ul.appendChild(li);
+  }
+  box.append(donutWrap, ul);
+}
+
+function renderManageCategories() {
+  const ul = el('manageCatList');
+  ul.replaceChildren();
+  const list = state.categories.filter(c => c.type === manageCatType);
+  for (const cat of list) {
+    const li = document.createElement('li');
+    li.className = 'manage-cat-item';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'manage-cat-btn';
+    const badge = document.createElement('span');
+    badge.className = 'cat-badge';
+    badge.style.background = cat.color;
+    badge.appendChild(makeSvg(cat.icon, 15));
+    const name = document.createElement('span');
+    name.textContent = categoryDisplayName(cat);
+    btn.append(badge, name);
+    btn.onclick = () => openCatDialog(cat.id, cat.type);
+    li.appendChild(btn);
+    ul.appendChild(li);
+  }
+}
+
+function renderAll() {
+  renderSummary();
+  renderCategoryPicker();
+  renderFilterOptions();
+  renderLedger();
+  if (activeTab === 'trends') renderTrends();
+  renderManageCategories();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  const map = {
+    ledger: ['tabLedger', 'panelLedger'],
+    trends: ['tabTrends', 'panelTrends'],
+    manage: ['tabManage', 'panelManage']
+  };
+  for (const [k, [btnId, panelId]] of Object.entries(map)) {
+    const active = k === tab;
+    el(btnId).classList.toggle('active', active);
+    el(btnId).setAttribute('aria-selected', String(active));
+    el(panelId).hidden = !active;
+  }
+  if (tab === 'trends') renderTrends();
+}
+
+function setEntryType(type) {
+  entryType = type;
+  el('typeExpense').classList.toggle('active', type === 'expense');
+  el('typeExpense').setAttribute('aria-pressed', String(type === 'expense'));
+  el('typeIncome').classList.toggle('active', type === 'income');
+  el('typeIncome').setAttribute('aria-pressed', String(type === 'income'));
+  renderCategoryPicker();
+}
+
+function openEditDialog(entryId) {
+  const entry = state.entries.find(e => e.id === entryId);
+  if (!entry) return;
+  editingEntryId = entryId;
+  editEntryType = entry.type;
+  el('editError').hidden = true;
+  el('editAmount').value = String(entry.amount);
+  el('editDate').value = entry.date;
+  el('editNote').value = entry.note || '';
+  syncEditTypeButtons();
+  el('editCategory').value = entry.categoryId;
+  el('editDialog').showModal();
+}
+
+function syncEditTypeButtons() {
+  el('editTypeExpense').classList.toggle('active', editEntryType === 'expense');
+  el('editTypeExpense').setAttribute('aria-pressed', String(editEntryType === 'expense'));
+  el('editTypeIncome').classList.toggle('active', editEntryType === 'income');
+  el('editTypeIncome').setAttribute('aria-pressed', String(editEntryType === 'income'));
+  const sel = el('editCategory');
+  const prev = sel.value;
+  sel.replaceChildren();
+  const list = state.categories.filter(c => c.type === editEntryType);
+  for (const cat of list) sel.add(new Option(categoryDisplayName(cat), cat.id));
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+function renderCatIconChoices() {
+  const grid = el('catIconChoices');
+  grid.replaceChildren();
+  for (const key of ICON_KEYS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'icon-choice-btn' + (catEditIcon === key ? ' active' : '');
+    btn.setAttribute('aria-label', key);
+    btn.setAttribute('aria-pressed', String(catEditIcon === key));
+    btn.appendChild(makeSvg(key, 18));
+    btn.onclick = () => {
+      catEditIcon = key;
+      renderCatIconChoices();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+function renderCatColorChoices() {
+  const row = el('catColorChoices');
+  row.replaceChildren();
+  for (const hex of PALETTE) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'color-swatch' + (catEditColor === hex ? ' active' : '');
+    btn.setAttribute('aria-label', hex);
+    btn.setAttribute('aria-pressed', String(catEditColor === hex));
+    const dot = document.createElement('span');
+    dot.style.background = hex;
+    btn.appendChild(dot);
+    btn.onclick = () => {
+      catEditColor = hex;
+      renderCatColorChoices();
+    };
+    row.appendChild(btn);
+  }
+}
+
+function openCatDialog(catId = null, defaultType = 'expense') {
+  editingCatId = catId;
+  const existing = catId ? state.categories.find(c => c.id === catId) : null;
+  catEditType = existing ? existing.type : defaultType;
+  catEditIcon = existing ? existing.icon : 'tag';
+  catEditColor = existing ? existing.color : PALETTE[0];
+  el('catDialogTitle').textContent = existing ? ui().editCatTitle : ui().newCatTitle;
+  el('catNameInput').value = existing ? categoryDisplayName(existing) : '';
+  el('catError').hidden = true;
+  el('catTypeExpense').classList.toggle('active', catEditType === 'expense');
+  el('catTypeIncome').classList.toggle('active', catEditType === 'income');
+  el('catTypeExpense').disabled = Boolean(existing);
+  el('catTypeIncome').disabled = Boolean(existing);
+  el('catDeleteBtn').hidden = !existing || existing.id === 'other_exp' || existing.id === 'other_inc';
+  renderCatIconChoices();
+  renderCatColorChoices();
+  el('catDialog').showModal();
+}
+
+function openConfirm({ title, body, primaryLabel, secondaryLabel = '', onPrimary, onSecondary = null }) {
+  el('confirmTitle').textContent = title;
+  el('confirmBody').textContent = body;
+  el('confirmPrimary').textContent = primaryLabel;
+  el('confirmSecondary').hidden = !secondaryLabel;
+  if (secondaryLabel) el('confirmSecondary').textContent = secondaryLabel;
+  pendingConfirm = { onPrimary, onSecondary };
+  el('confirmDialog').showModal();
+}
+
+function triggerDownload(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvCell(val) {
+  let s = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/[",\r\n]/.test(s)) return '"' + s.replaceAll('"', '""') + '"';
+  return s;
+}
+
+function exportCsv(monthOnly) {
+  const rows = (monthOnly ? state.entries.filter(e => e.date.startsWith(selectedMonth)) : state.entries.slice())
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const lines = [['date', 'type', 'category', 'amount', 'currency', 'note'].join(',')];
+  for (const r of rows) {
+    const cat = getCategory(r.categoryId, r.type);
+    lines.push([
+      csvCell(r.date),
+      csvCell(r.type),
+      csvCell(cat.name),
+      csvCell(r.amount),
+      csvCell(state.currency),
+      csvCell(r.note || '')
+    ].join(','));
+  }
+  const suffix = monthOnly ? selectedMonth : 'all';
+  triggerDownload(`ledger-lite-${suffix}.csv`, '\uFEFF' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+  showToast(ui().exportedCsvToast);
+}
+
+function exportJson() {
+  const payload = JSON.stringify({
+    app: APP_ID,
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    currency: state.currency,
+    categories: state.categories,
+    entries: state.entries
+  }, null, 2);
+  triggerDownload(`ledger-lite-backup-${todayStr()}.json`, payload, 'application/json;charset=utf-8');
+  showToast(ui().exportedJsonToast);
+}
+
+// Wire events
+el('dateInput').value = todayStr();
+
+const language = el('language');
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:ledger-lite:v001:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:ledger-lite:v001:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+el('currencySelect').onchange = () => {
+  const next = el('currencySelect').value;
+  if (!CURRENCIES[next]) return;
+  state.currency = next;
+  saveState();
+  renderAll();
+};
+
+el('help').onclick = () => el('helpDialog').showModal();
+el('errorReload').onclick = () => {
+  el('errorBanner').hidden = true;
+  state = loadState();
+  renderAll();
+};
+
+el('shareTool').onclick = async () => {
+  const copy = ui();
+  const payload = { title: el('appTitle').textContent, text: copy.shareText, url: SHARE_URL };
+  if (navigator.share) {
+    try {
+      await navigator.share(payload);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const textToCopy = `${payload.title} — ${payload.text}\n${payload.url}`;
+  try {
+    await navigator.clipboard.writeText(textToCopy);
+    showToast(copy.shareCopied);
+  } catch {
+    showToast(payload.url, 3200);
+  }
+};
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  el('pwaInstallBtn').hidden = false;
+});
+el('pwaInstallBtn').onclick = async () => {
+  if (!deferredInstallPrompt) return;
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  el('pwaInstallBtn').hidden = true;
+  try {
+    await promptEvent.prompt();
+    await promptEvent.userChoice;
+  } catch {}
+};
+
+el('prevMonth').onclick = () => {
+  selectedMonth = shiftMonth(selectedMonth, -1);
+  activeTrendMonth = selectedMonth;
+  renderAll();
+};
+el('nextMonth').onclick = () => {
+  selectedMonth = shiftMonth(selectedMonth, 1);
+  activeTrendMonth = selectedMonth;
+  renderAll();
+};
+el('currentMonthBtn').onclick = () => {
+  selectedMonth = monthStr();
+  activeTrendMonth = selectedMonth;
+  renderAll();
+};
+
+el('typeExpense').onclick = () => setEntryType('expense');
+el('typeIncome').onclick = () => setEntryType('income');
+
+el('amountInput').oninput = () => {
+  el('amountHint').hidden = true;
+};
+
+el('entryForm').onsubmit = event => {
+  event.preventDefault();
+  const amt = parseAmount(el('amountInput').value);
+  if (amt === null) {
+    el('amountHint').textContent = ui().errAmount;
+    el('amountHint').hidden = false;
+    el('amountInput').focus();
+    return;
+  }
+  const dateVal = el('dateInput').value;
+  if (!validDate(dateVal)) {
+    el('amountHint').textContent = ui().errDate;
+    el('amountHint').hidden = false;
+    el('dateInput').focus();
+    return;
+  }
+  el('amountHint').hidden = true;
+  const noteVal = (el('noteInput').value || '').trim().slice(0, 80);
+  const entry = {
+    id: safeId('ent'),
+    type: entryType,
+    amount: amt,
+    categoryId: selectedCategoryId,
+    date: dateVal,
+    note: noteVal,
+    createdAt: Date.now()
+  };
+  state.entries.push(entry);
+  selectedMonth = dateVal.slice(0, 7);
+  activeTrendMonth = selectedMonth;
+  saveState();
+  el('amountInput').value = '';
+  el('noteInput').value = '';
+  renderAll();
+  const cat = getCategory(entry.categoryId, entry.type);
+  showToast(`${ui().addedToast} · ${cat.name} ${formatMoney(entry.amount)}`, 2200);
+};
+
+el('tabLedger').onclick = () => switchTab('ledger');
+el('tabTrends').onclick = () => switchTab('trends');
+el('tabManage').onclick = () => switchTab('manage');
+
+el('searchInput').oninput = renderLedger;
+el('filterCategory').onchange = renderLedger;
+
+el('breakExpense').onclick = () => {
+  breakdownType = 'expense';
+  el('breakExpense').classList.add('active');
+  el('breakExpense').setAttribute('aria-pressed', 'true');
+  el('breakIncome').classList.remove('active');
+  el('breakIncome').setAttribute('aria-pressed', 'false');
+  renderBreakdown();
+};
+el('breakIncome').onclick = () => {
+  breakdownType = 'income';
+  el('breakIncome').classList.add('active');
+  el('breakIncome').setAttribute('aria-pressed', 'true');
+  el('breakExpense').classList.remove('active');
+  el('breakExpense').setAttribute('aria-pressed', 'false');
+  renderBreakdown();
+};
+
+el('mgrCatExpense').onclick = () => {
+  manageCatType = 'expense';
+  el('mgrCatExpense').classList.add('active');
+  el('mgrCatExpense').setAttribute('aria-pressed', 'true');
+  el('mgrCatIncome').classList.remove('active');
+  el('mgrCatIncome').setAttribute('aria-pressed', 'false');
+  renderManageCategories();
+};
+el('mgrCatIncome').onclick = () => {
+  manageCatType = 'income';
+  el('mgrCatIncome').classList.add('active');
+  el('mgrCatIncome').setAttribute('aria-pressed', 'true');
+  el('mgrCatExpense').classList.remove('active');
+  el('mgrCatExpense').setAttribute('aria-pressed', 'false');
+  renderManageCategories();
+};
+
+el('openAddCat').onclick = () => openCatDialog(null, entryType);
+el('manageAddCat').onclick = () => openCatDialog(null, manageCatType);
+
+el('editTypeExpense').onclick = () => { editEntryType = 'expense'; syncEditTypeButtons(); };
+el('editTypeIncome').onclick = () => { editEntryType = 'income'; syncEditTypeButtons(); };
+
+el('editForm').onsubmit = event => {
+  event.preventDefault();
+  const entry = state.entries.find(e => e.id === editingEntryId);
+  if (!entry) return;
+  const amt = parseAmount(el('editAmount').value);
+  if (amt === null) {
+    el('editError').textContent = ui().errAmount;
+    el('editError').hidden = false;
+    return;
+  }
+  const dateVal = el('editDate').value;
+  if (!validDate(dateVal)) {
+    el('editError').textContent = ui().errDate;
+    el('editError').hidden = false;
+    return;
+  }
+  entry.type = editEntryType;
+  entry.amount = amt;
+  entry.categoryId = el('editCategory').value;
+  entry.date = dateVal;
+  entry.note = (el('editNote').value || '').trim().slice(0, 80);
+  selectedMonth = dateVal.slice(0, 7);
+  saveState();
+  el('editDialog').close();
+  renderAll();
+  showToast(ui().savedToast);
+};
+
+el('editDeleteBtn').onclick = () => {
+  const idx = state.entries.findIndex(e => e.id === editingEntryId);
+  if (idx === -1) return;
+  const removed = state.entries.splice(idx, 1)[0];
+  const catName = getCategory(removed.categoryId, removed.type).name;
+  saveState();
+  el('editDialog').close();
+  renderAll();
+  showToast(`${ui().deletedToast} · ${catName} ${formatMoney(removed.amount)}`, 5000, () => {
+    state.entries.push(removed);
+    saveState();
+    renderAll();
+    showToast(ui().restoredToast);
+  });
+};
+
+el('catTypeExpense').onclick = () => {
+  catEditType = 'expense';
+  el('catTypeExpense').classList.add('active');
+  el('catTypeIncome').classList.remove('active');
+};
+el('catTypeIncome').onclick = () => {
+  catEditType = 'income';
+  el('catTypeIncome').classList.add('active');
+  el('catTypeExpense').classList.remove('active');
+};
+
+el('catForm').onsubmit = event => {
+  event.preventDefault();
+  const name = (el('catNameInput').value || '').trim().slice(0, 20);
+  if (!name) {
+    el('catError').textContent = ui().errCatName;
+    el('catError').hidden = false;
+    return;
+  }
+  if (editingCatId) {
+    const existing = state.categories.find(c => c.id === editingCatId);
+    if (existing) {
+      if (name !== categoryDisplayName(existing)) existing.builtin = false;
+      existing.name = name;
+      existing.icon = catEditIcon;
+      existing.color = catEditColor;
+    }
+  } else {
+    const id = safeId('cat');
+    state.categories.push({ id, type: catEditType, name, icon: catEditIcon, color: catEditColor, builtin: false });
+    if (catEditType === entryType) selectedCategoryId = id;
+  }
+  saveState();
+  el('catDialog').close();
+  renderAll();
+  showToast(ui().catSavedToast);
+};
+
+el('catDeleteBtn').onclick = () => {
+  const cat = state.categories.find(c => c.id === editingCatId);
+  if (!cat || cat.id === 'other_exp' || cat.id === 'other_inc') return;
+  const countUsed = state.entries.filter(e => e.categoryId === cat.id).length;
+  const fallbackId = cat.type === 'income' ? 'other_inc' : 'other_exp';
+  const doDelete = () => {
+    const prevCats = state.categories.slice();
+    const prevEntries = state.entries.map(e => ({ ...e }));
+    for (const e of state.entries) {
+      if (e.categoryId === cat.id) e.categoryId = fallbackId;
+    }
+    state.categories = state.categories.filter(c => c.id !== cat.id);
+    if (selectedCategoryId === cat.id) selectedCategoryId = fallbackId;
+    saveState();
+    el('catDialog').close();
+    renderAll();
+    showToast(ui().catDeletedToast, 5000, () => {
+      state.categories = prevCats;
+      state.entries = prevEntries;
+      saveState();
+      renderAll();
+      showToast(ui().restoredToast);
+    });
+  };
+  if (countUsed > 0) {
+    el('catDialog').close();
+    openConfirm({
+      title: ui().delCatTitle,
+      body: ui().delCatBody.replace('{name}', cat.name).replace('{n}', String(countUsed)),
+      primaryLabel: ui().delCatAction,
+      onPrimary: doDelete
+    });
+  } else {
+    doDelete();
+  }
+};
+
+el('clearSampleBtn').onclick = () => {
+  openConfirm({
+    title: ui().sampleClearTitle,
+    body: ui().sampleClearBody,
+    primaryLabel: ui().sampleClearAction,
+    onPrimary: () => {
+      const backup = state.entries.slice();
+      const wasSample = state.isSample;
+      state.entries = [];
+      state.isSample = false;
+      saveState();
+      renderAll();
+      showToast(ui().clearedToast, 5000, () => {
+        state.entries = backup;
+        state.isSample = wasSample;
+        saveState();
+        renderAll();
+        showToast(ui().restoredToast);
+      });
+    }
+  });
+};
+
+el('loadSampleBtn').onclick = () => {
+  const backup = state.entries.slice();
+  const sample = buildSampleEntries(currentLang(), state.currency);
+  const existingIds = new Set(state.entries.map(e => e.id));
+  for (const row of sample) {
+    if (!existingIds.has(row.id)) state.entries.push(row);
+  }
+  state.isSample = true;
+  selectedMonth = monthStr();
+  saveState();
+  renderAll();
+  showToast(ui().sampleLoadedToast, 5000, () => {
+    state.entries = backup;
+    state.isSample = false;
+    saveState();
+    renderAll();
+    showToast(ui().restoredToast);
+  });
+};
+
+el('clearAllBtn').onclick = () => {
+  openConfirm({
+    title: ui().clearConfirmTitle,
+    body: ui().clearConfirmBody,
+    primaryLabel: ui().clearConfirmAction,
+    onPrimary: () => {
+      const backup = state.entries.slice();
+      const wasSample = state.isSample;
+      state.entries = [];
+      state.isSample = false;
+      saveState();
+      renderAll();
+      showToast(ui().clearedToast, 5000, () => {
+        state.entries = backup;
+        state.isSample = wasSample;
+        saveState();
+        renderAll();
+        showToast(ui().restoredToast);
+      });
+    }
+  });
+};
+
+el('exportJsonBtn').onclick = exportJson;
+el('exportCsvMonthBtn').onclick = () => exportCsv(true);
+el('exportCsvAllBtn').onclick = () => exportCsv(false);
+el('importJsonBtn').onclick = () => el('importFileInput').click();
+
+el('importFileInput').onchange = async event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const incoming = normalizeState(parsed, currentLang());
+    if (!incoming) throw Error('invalid');
+    openConfirm({
+      title: ui().importTitle,
+      body: ui().importBody.replace('{n}', String(incoming.entries.length)).replace('{c}', String(incoming.categories.length)),
+      primaryLabel: ui().importMerge,
+      secondaryLabel: ui().importReplace,
+      onPrimary: () => {
+        const catIds = new Set(state.categories.map(c => c.id));
+        for (const c of incoming.categories) if (!catIds.has(c.id)) state.categories.push(c);
+        const entIds = new Set(state.entries.map(e => e.id));
+        for (const e of incoming.entries) if (!entIds.has(e.id)) state.entries.push(e);
+        state.isSample = false;
+        saveState();
+        renderAll();
+        showToast(ui().importedToast);
+      },
+      onSecondary: () => {
+        const prev = JSON.parse(JSON.stringify(state));
+        state = incoming;
+        state.isSample = false;
+        saveState();
+        renderAll();
+        showToast(ui().importedToast, 5000, () => {
+          state = prev;
+          saveState();
+          renderAll();
+          showToast(ui().restoredToast);
+        });
+      }
+    });
+  } catch {
+    showToast(ui().errImportInvalid, 3500);
+  }
+};
+
+el('confirmPrimary').onclick = () => {
+  const fn = pendingConfirm?.onPrimary;
+  pendingConfirm = null;
+  el('confirmDialog').close();
+  if (fn) fn();
+};
+el('confirmSecondary').onclick = () => {
+  const fn = pendingConfirm?.onSecondary;
+  pendingConfirm = null;
+  el('confirmDialog').close();
+  if (fn) fn();
+};
+el('confirmCancel').onclick = () => {
+  pendingConfirm = null;
+  el('confirmDialog').close();
+};
+
+el('toastUndo').onclick = () => {
+  const fn = undoHandler;
+  hideToast();
+  if (fn) fn();
+};
+
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = event.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (event.key === '?' && !document.querySelector('dialog[open]')) {
+    event.preventDefault();
+    el('helpDialog').showModal();
+  }
+});
+
+window.addEventListener('error', () => {
+  el('errorMessage').textContent = ui().errGeneric;
+  el('errorBanner').hidden = false;
+});
+window.addEventListener('unhandledrejection', () => {
+  el('errorMessage').textContent = ui().errGeneric;
+  el('errorBanner').hidden = false;
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ledger-lite-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
