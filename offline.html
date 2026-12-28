@@ -1457,6 +1457,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <button id="tabManage" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panelManage">Backup &amp; Tags</button>
         </nav>
 
+        <div id="storageNotice" class="sample-banner" role="status" hidden></div>
         <div id="sampleBanner" class="sample-banner" hidden>
           <span id="sampleBannerText">Showing sample records</span>
           <button id="clearSampleBtn" class="btn-ghost-sm" type="button">Start fresh</button>
@@ -1705,7 +1706,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" class="toast-undo" hidden>Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -2437,6 +2438,9 @@ const UI = {
     importedToast: 'Backup imported.',
     clearedToast: 'All records cleared.',
     sampleLoadedToast: 'Sample records loaded.',
+    sampleCleared: 'Sample records removed.',
+    conflict: 'Another tab changed the ledger. Check the latest records and try again.',
+    singleTab: 'Use one tab only. This browser cannot coordinate simultaneous saves.',
     catSavedToast: 'Category saved.',
     catDeletedToast: 'Category deleted.',
     errAmount: 'Enter a positive amount (up to 999,999,999).',
@@ -2563,6 +2567,9 @@ const UI = {
     importedToast: '已匯入備份資料。',
     clearedToast: '已清空全部紀錄。',
     sampleLoadedToast: '已載入範例資料。',
+    sampleCleared: '已移除範例紀錄。',
+    conflict: '其他分頁已更新帳本，本次未寫入。請核對最新紀錄後重試。',
+    singleTab: '此瀏覽器不支援協調同時寫入，請只用一個分頁。',
     catSavedToast: '已儲存分類。',
     catDeletedToast: '已刪除分類。',
     errAmount: '請輸入大於 0 的有效金額（上限 999,999,999）。',
@@ -2768,7 +2775,7 @@ function buildSampleEntries(langCode, currency) {
     { id: 'smp_p13', type: 'expense', amount: amt(9200), categoryId: 'food', date: dayCap(ym(-3), 12), note: n.bento },
     { id: 'smp_p14', type: 'expense', amount: amt(4500), categoryId: 'shopping', date: dayCap(ym(-3), 24), note: n.groceries }
   ];
-  return rows.map(r => ({ ...r, createdAt: Date.now() }));
+  return rows.map(r => ({ ...r, createdAt: Date.now(), sample: true }));
 }
 
 function sanitizeCategory(raw) {
@@ -2792,7 +2799,8 @@ function sanitizeEntry(raw) {
   const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 80) : '';
   const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now();
   if (!type || amount === null || !date) return null;
-  return { id, type, amount, categoryId, date, note, createdAt };
+  const sample = /^smp_(?:c[1-9]|p(?:[1-9]|1[0-4]))$/.test(id) && raw.sample !== false;
+  return { id, type, amount, categoryId, date, note, createdAt, sample };
 }
 
 function normalizeState(raw, langCode) {
@@ -2819,7 +2827,8 @@ function normalizeState(raw, langCode) {
   return {
     schemaVersion: SCHEMA_VERSION,
     currency,
-    isSample: Boolean(raw.isSample),
+    isSample: entries.some(row => row.sample),
+    clearId: typeof raw.clearId === 'string' ? raw.clearId : '',
     categories: mergedCats,
     entries
   };
@@ -2843,6 +2852,7 @@ function loadState() {
     schemaVersion: SCHEMA_VERSION,
     currency,
     isSample: true,
+    clearId: '',
     categories: buildDefaultCategories(langCode),
     entries: buildSampleEntries(langCode, currency)
   };
@@ -2867,15 +2877,113 @@ let deferredInstallPrompt = null;
 let toastTimer = 0;
 let undoHandler = null;
 
-function saveState() {
-  try {
-    localStorage.setItem(DATA_KEY, JSON.stringify(state));
+const snapshot = data => normalizeState(data, currentLang());
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+let baseline = snapshot(state);
+let writing = false;
+
+function readLedger() {
+  const raw = localStorage.getItem(DATA_KEY);
+  if (!raw) return snapshot(baseline);
+  try { return snapshot(JSON.parse(raw)) || snapshot(baseline); }
+  catch { return snapshot(baseline); }
+}
+
+// Apply only this tab's changed IDs. A concurrent edit to the same ID
+// cancels the operation, including any associated category changes.
+function mergeRows(before, proposed, current) {
+  const old = new Map(before.map(row => [row.id, row]));
+  const next = new Map(proposed.map(row => [row.id, row]));
+  const result = new Map(current.map(row => [row.id, row]));
+  for (const id of new Set([...old.keys(), ...next.keys()])) {
+    if (same(old.get(id), next.get(id))) continue;
+    if (!same(old.get(id), result.get(id))) return null;
+    if (next.has(id)) result.set(id, next.get(id));
+    else result.delete(id);
+  }
+  return [...result.values()];
+}
+
+function mergeLedger(latest, proposed, action) {
+  if (action === 'replace') {
+    if (!same(latest, baseline)) return null;
+    return { ...proposed, clearId: safeId('clear') };
+  }
+  if (action === 'undo' && latest.clearId !== baseline.clearId) return null;
+  if (latest.currency !== baseline.currency && latest.currency !== proposed.currency) return null;
+  const entries = mergeRows(baseline.entries, proposed.entries, latest.entries);
+  const categories = mergeRows(baseline.categories, proposed.categories, latest.categories);
+  if (!entries || !categories) return null;
+  const ids = new Set(categories.map(c => c.id));
+  if (entries.some(e => !ids.has(e.categoryId) && baseline.categories.some(c => c.id === e.categoryId))) return null;
+  return snapshot({ ...latest, currency: proposed.currency, entries, categories });
+}
+
+async function saveState(action = 'change') {
+  if (writing) return false;
+  writing = true;
+  const proposed = snapshot(state);
+  const commit = () => {
+    const latest = readLedger();
+    const merged = mergeLedger(latest, proposed, action);
+    if (!merged) {
+      state = latest;
+      baseline = snapshot(latest);
+      renderAll();
+      if (el('editDialog').open) {
+        el('editError').textContent = ui().conflict;
+        el('editError').hidden = false;
+        editingEntryId = null;
+      }
+      showToast(ui().conflict, 5000);
+      return false;
+    }
+    try {
+      localStorage.setItem(DATA_KEY, JSON.stringify(merged));
+    } catch {
+      state = snapshot(baseline);
+      renderAll();
+      showToast(ui().errStorageFull, 3500);
+      return false;
+    }
+    state = merged;
+    baseline = snapshot(merged);
     return true;
+  };
+  try {
+    if (!navigator.locks) return commit();
+    return await navigator.locks.request(DATA_KEY, async () => {
+      // Storage notifications arrive on a separate queue in other renderers.
+      // Keep the write inside the lock through the end of this task.
+      const saved = commit();
+      if (saved) await new Promise(resolve => setTimeout(resolve, 25));
+      return saved;
+    });
   } catch {
+    state = snapshot(baseline);
+    renderAll();
     showToast(ui().errStorageFull, 3500);
     return false;
+  } finally {
+    writing = false;
   }
 }
+
+function syncLedger() {
+  if (writing || el('editDialog').open || el('catDialog').open || el('confirmDialog').open || undoHandler) return;
+  let saved;
+  try { saved = readLedger(); } catch { return; }
+  if (same(saved, baseline)) return;
+  state = saved;
+  baseline = snapshot(saved);
+  renderAll();
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === DATA_KEY || event.key === null) syncLedger();
+});
+window.addEventListener('pageshow', syncLedger);
+for (const id of ['editDialog', 'catDialog']) el(id).addEventListener('close', syncLedger);
 
 function hasUnsavedDraft() {
   const amt = (el('amountInput')?.value || '').trim();
@@ -2958,6 +3066,7 @@ function hideToast() {
   if (!toast) return;
   clearTimeout(toastTimer);
   undoHandler = null;
+  queueMicrotask(syncLedger);
   toast.classList.remove('show');
   if (typeof toast.hidePopover === 'function') {
     try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
@@ -3076,6 +3185,8 @@ function translate() {
 }
 
 function renderSummary() {
+  el('storageNotice').hidden = Boolean(navigator.locks);
+  el('storageNotice').textContent = ui().singleTab;
   el('currencyPrefix').textContent = (CURRENCIES[state.currency] || CURRENCIES.USD).symbol;
   el('currencySelect').value = state.currency;
   el('currentMonthBtn').textContent = formatMonthLabel(selectedMonth);
@@ -3690,11 +3801,11 @@ language.onchange = () => {
 };
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-el('currencySelect').onchange = () => {
+el('currencySelect').onchange = async () => {
   const next = el('currencySelect').value;
   if (!CURRENCIES[next]) return;
   state.currency = next;
-  saveState();
+  if (!await saveState()) return;
   renderAll();
 };
 
@@ -3702,6 +3813,7 @@ el('help').onclick = () => el('helpDialog').showModal();
 el('errorReload').onclick = () => {
   el('errorBanner').hidden = true;
   state = loadState();
+  baseline = snapshot(state);
   renderAll();
 };
 
@@ -3764,8 +3876,9 @@ el('amountInput').oninput = () => {
   el('amountHint').hidden = true;
 };
 
-el('entryForm').onsubmit = event => {
+el('entryForm').onsubmit = async event => {
   event.preventDefault();
+  if (writing) return;
   const amt = parseAmount(el('amountInput').value);
   if (amt === null) {
     el('amountHint').textContent = ui().errAmount;
@@ -3794,7 +3907,7 @@ el('entryForm').onsubmit = event => {
   state.entries.push(entry);
   selectedMonth = dateVal.slice(0, 7);
   activeTrendMonth = selectedMonth;
-  saveState();
+  if (!await saveState()) return;
   el('amountInput').value = '';
   el('noteInput').value = '';
   renderAll();
@@ -3849,7 +3962,7 @@ el('manageAddCat').onclick = () => openCatDialog(null, manageCatType);
 el('editTypeExpense').onclick = () => { editEntryType = 'expense'; syncEditTypeButtons(); };
 el('editTypeIncome').onclick = () => { editEntryType = 'income'; syncEditTypeButtons(); };
 
-el('editForm').onsubmit = event => {
+el('editForm').onsubmit = async event => {
   event.preventDefault();
   const entry = state.entries.find(e => e.id === editingEntryId);
   if (!entry) return;
@@ -3865,29 +3978,32 @@ el('editForm').onsubmit = event => {
     el('editError').hidden = false;
     return;
   }
+  // A starter entry edited by the user is now personal data.
+  entry.sample = false;
   entry.type = editEntryType;
   entry.amount = amt;
   entry.categoryId = el('editCategory').value;
   entry.date = dateVal;
   entry.note = (el('editNote').value || '').trim().slice(0, 80);
   selectedMonth = dateVal.slice(0, 7);
-  saveState();
+  if (!await saveState()) return;
   el('editDialog').close();
   renderAll();
   showToast(ui().savedToast);
 };
 
-el('editDeleteBtn').onclick = () => {
+el('editDeleteBtn').onclick = async () => {
+  if (writing) return;
   const idx = state.entries.findIndex(e => e.id === editingEntryId);
   if (idx === -1) return;
   const removed = state.entries.splice(idx, 1)[0];
   const catName = getCategory(removed.categoryId, removed.type).name;
-  saveState();
+  if (!await saveState()) return;
   el('editDialog').close();
   renderAll();
-  showToast(`${ui().deletedToast} · ${catName} ${formatMoney(removed.amount)}`, 5000, () => {
+  showToast(`${ui().deletedToast} · ${catName} ${formatMoney(removed.amount)}`, 5000, async () => {
     state.entries.push(removed);
-    saveState();
+    if (!await saveState('undo')) return;
     renderAll();
     showToast(ui().restoredToast);
   });
@@ -3904,7 +4020,7 @@ el('catTypeIncome').onclick = () => {
   el('catTypeExpense').classList.remove('active');
 };
 
-el('catForm').onsubmit = event => {
+el('catForm').onsubmit = async event => {
   event.preventDefault();
   const name = (el('catNameInput').value || '').trim().slice(0, 20);
   if (!name) {
@@ -3925,7 +4041,7 @@ el('catForm').onsubmit = event => {
     state.categories.push({ id, type: catEditType, name, icon: catEditIcon, color: catEditColor, builtin: false });
     if (catEditType === entryType) selectedCategoryId = id;
   }
-  saveState();
+  if (!await saveState()) return;
   el('catDialog').close();
   renderAll();
   showToast(ui().catSavedToast);
@@ -3936,7 +4052,7 @@ el('catDeleteBtn').onclick = () => {
   if (!cat || cat.id === 'other_exp' || cat.id === 'other_inc') return;
   const countUsed = state.entries.filter(e => e.categoryId === cat.id).length;
   const fallbackId = cat.type === 'income' ? 'other_inc' : 'other_exp';
-  const doDelete = () => {
+  const doDelete = async () => {
     const prevCats = state.categories.slice();
     const prevEntries = state.entries.map(e => ({ ...e }));
     for (const e of state.entries) {
@@ -3944,13 +4060,13 @@ el('catDeleteBtn').onclick = () => {
     }
     state.categories = state.categories.filter(c => c.id !== cat.id);
     if (selectedCategoryId === cat.id) selectedCategoryId = fallbackId;
-    saveState();
+    if (!await saveState()) return;
     el('catDialog').close();
     renderAll();
-    showToast(ui().catDeletedToast, 5000, () => {
+    showToast(ui().catDeletedToast, 5000, async () => {
       state.categories = prevCats;
       state.entries = prevEntries;
-      saveState();
+      if (!await saveState('undo')) return;
       renderAll();
       showToast(ui().restoredToast);
     });
@@ -3973,17 +4089,17 @@ el('clearSampleBtn').onclick = () => {
     title: ui().sampleClearTitle,
     body: ui().sampleClearBody,
     primaryLabel: ui().sampleClearAction,
-    onPrimary: () => {
-      const backup = state.entries.slice();
+    onPrimary: async () => {
+      const backup = state.entries.filter(e => e.sample);
       const wasSample = state.isSample;
-      state.entries = [];
+      state.entries = state.entries.filter(e => !e.sample);
       state.isSample = false;
-      saveState();
+      if (!await saveState()) return;
       renderAll();
-      showToast(ui().clearedToast, 5000, () => {
-        state.entries = backup;
+      showToast(ui().sampleCleared, 5000, async () => {
+        state.entries.push(...backup);
         state.isSample = wasSample;
-        saveState();
+        if (!await saveState('undo')) return;
         renderAll();
         showToast(ui().restoredToast);
       });
@@ -3991,21 +4107,20 @@ el('clearSampleBtn').onclick = () => {
   });
 };
 
-el('loadSampleBtn').onclick = () => {
-  const backup = state.entries.slice();
+el('loadSampleBtn').onclick = async () => {
+  if (writing) return;
   const sample = buildSampleEntries(currentLang(), state.currency);
   const existingIds = new Set(state.entries.map(e => e.id));
-  for (const row of sample) {
-    if (!existingIds.has(row.id)) state.entries.push(row);
-  }
+  const added = sample.filter(row => !existingIds.has(row.id));
+  state.entries.push(...added);
   state.isSample = true;
   selectedMonth = monthStr();
-  saveState();
+  if (!await saveState()) return;
   renderAll();
-  showToast(ui().sampleLoadedToast, 5000, () => {
-    state.entries = backup;
+  showToast(ui().sampleLoadedToast, 5000, async () => {
+    state.entries = state.entries.filter(e => !added.some(row => row.id === e.id && same(row, e)));
     state.isSample = false;
-    saveState();
+    if (!await saveState('undo')) return;
     renderAll();
     showToast(ui().restoredToast);
   });
@@ -4016,17 +4131,17 @@ el('clearAllBtn').onclick = () => {
     title: ui().clearConfirmTitle,
     body: ui().clearConfirmBody,
     primaryLabel: ui().clearConfirmAction,
-    onPrimary: () => {
+    onPrimary: async () => {
       const backup = state.entries.slice();
       const wasSample = state.isSample;
       state.entries = [];
       state.isSample = false;
-      saveState();
+      if (!await saveState('replace')) return;
       renderAll();
-      showToast(ui().clearedToast, 5000, () => {
-        state.entries = backup;
+      showToast(ui().clearedToast, 5000, async () => {
+        state.entries.push(...backup);
         state.isSample = wasSample;
-        saveState();
+        if (!await saveState('undo')) return;
         renderAll();
         showToast(ui().restoredToast);
       });
@@ -4053,25 +4168,25 @@ el('importFileInput').onchange = async event => {
       body: ui().importBody.replace('{n}', String(incoming.entries.length)).replace('{c}', String(incoming.categories.length)),
       primaryLabel: ui().importMerge,
       secondaryLabel: ui().importReplace,
-      onPrimary: () => {
+      onPrimary: async () => {
         const catIds = new Set(state.categories.map(c => c.id));
         for (const c of incoming.categories) if (!catIds.has(c.id)) state.categories.push(c);
         const entIds = new Set(state.entries.map(e => e.id));
         for (const e of incoming.entries) if (!entIds.has(e.id)) state.entries.push(e);
         state.isSample = false;
-        saveState();
+        if (!await saveState()) return;
         renderAll();
         showToast(ui().importedToast);
       },
-      onSecondary: () => {
+      onSecondary: async () => {
         const prev = JSON.parse(JSON.stringify(state));
         state = incoming;
         state.isSample = false;
-        saveState();
+        if (!await saveState('replace')) return;
         renderAll();
-        showToast(ui().importedToast, 5000, () => {
+        showToast(ui().importedToast, 5000, async () => {
           state = prev;
-          saveState();
+          if (!await saveState('replace')) return;
           renderAll();
           showToast(ui().restoredToast);
         });
